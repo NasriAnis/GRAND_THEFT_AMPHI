@@ -43,6 +43,7 @@ Vite, TypeScript (strict), three.js. No UI framework: the HUD is HTML strings an
 | `src/chaos.ts` | Exam tricks, random disasters, excuses, style score, diploma |
 | `src/questions.ts` | Exams, professors, difficulty, question bank |
 | `src/interior.ts` | Walk-in rooms: faculty, cafeteria, library, CELEC club; theft and witnesses |
+| `src/arduino.ts`, `src/drone.ts` | Zaki's five wiring lessons; the drones Zaki and the player ride |
 | `src/food.ts`, `src/circuit.ts` | Food menu and bag; CELEC repair mini-game |
 | `src/crowd.ts`, `src/cat.ts` | Instanced humans, looks and poses; cats |
 | `src/vehicles.ts` | Vehicle models and driving |
@@ -66,7 +67,7 @@ Vite, TypeScript (strict), three.js. No UI framework: the HUD is HTML strings an
 
 ## Keys
 
-- **Campus:** WASD move, Shift run, Space jump, E use, F vehicle, left click or Q push, C camera (X selfie), V eat, M map and taxi, J quests. In a vehicle: Space brake, R radio, H horn.
+- **Campus:** WASD move, Shift run, Space jump, E use, F vehicle, left click or Q push, C camera (X selfie), V eat, M map and taxi, J quests, G drone (once earned). Flying: Space up, Q down, Shift faster, G land. In a vehicle: Space brake, R radio, H horn.
 - **Exam:** 1–9 tool, hold left click or C to cheat, right click or V to glance, Space look innocent, A/D question, W/S option, F write, E tricks, G paper ball, H ask, X swap sheets, T toilet, B denounce, R robot, P hand in.
 
 Check both lists before you bind a new key.
@@ -85,6 +86,7 @@ Check both lists before you bind a new key.
 - **New quest:** add an entry to `DEFS` in `quests.ts`, then handle its id in `start`, `goal`, `text`, `update` and, if needed, `near`. `stop()` must remove everything it created. Rewards are save fields used up in `Chaos.begin()` or by a trick.
 - **New shop or character:** `poi()` in `world.ts`.
 - **New room:** a new `Kind` and builder method in `interior.ts`, opened with `world.onEnter`.
+- **New Arduino lesson:** an entry in `LESSONS` in `arduino.ts`. Keep the electronics correct: people learn from it. `check()` gets a function that says whether two pins are connected; the first code option is the right one. The last lesson gives the drone.
 - **New exam:** an entry in `EXAMS`. Also add its id to the per-exam tables in `hard()` and `start()` in `exam.ts`.
 
 ## Testing
@@ -107,7 +109,7 @@ The script exports `default async (page) => {}`. In dev, or with `#debug` in the
 
 ## Rules
 
-- This is a parody: characters are fictional and it is not affiliated with USTHB. Keep the disclaimer in the menu, and never use real professors' or students' names.
+- This is a parody: characters are fictional and it is not affiliated with USTHB. Keep the disclaimer in the menu, and never use real professors' or students' names. Zaki of CELEC is there at the owner's request: first name only, and always shown kindly.
 - Keep the OpenStreetMap credit (ODbL) in the menu and README. The licence requires it.
 - CELEC is a real club. Its room and characters are invented, so keep it friendly.
 - No personal data, local paths or secrets in the repo.

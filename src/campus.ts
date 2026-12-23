@@ -71,12 +71,12 @@ export class Collide {
     this.seen = new Uint32Array(this.s.length / 5);
   }
   /** push a circle out of walls. returns [x,z,hitNx,hitNz] */
-  push(x: number, z: number, r: number): [number, number, number, number] {
+  push(x: number, z: number, r: number, y = 0): [number, number, number, number] {
     let nx = 0, nz = 0;
     for (let it = 0; it < 3; it++) {
       let hit = false; const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL), s = this.s;
       for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const i of this.g.get(this.key(cx + a, cz + b)) || []) {
-        const [px, pz] = nearestOnSeg(x, z, s[i * 5], s[i * 5 + 1], s[i * 5 + 2], s[i * 5 + 3]), dx = x - px, dz = z - pz, d = Math.hypot(dx, dz);
+        if (s[i * 5 + 4] < y) continue; const [px, pz] = nearestOnSeg(x, z, s[i * 5], s[i * 5 + 1], s[i * 5 + 2], s[i * 5 + 3]), dx = x - px, dz = z - pz, d = Math.hypot(dx, dz);
         if (d < r) { if (d > 1e-4) { nx = dx / d; nz = dz / d; } else { nx = 1; nz = 0; } x = px + nx * (r + 0.001); z = pz + nz * (r + 0.001); hit = true; }
       }
       if (!hit) break;
@@ -232,6 +232,8 @@ gl_FragColor=vec4(c,1.);
     if (!this.rg) { this.rg = new Map(); D.roads.forEach((r, ri) => { for (let i = 2; i < r.p.length; i += 2) { const n = Math.ceil(Math.hypot(r.p[i] - r.p[i - 2], r.p[i + 1] - r.p[i - 1]) / 8) || 1, set = new Set<number>(); for (let j = 0; j <= n; j++) { const a = Math.floor(lerp(r.p[i - 2], r.p[i], j / n) / 20), b = Math.floor(lerp(r.p[i - 1], r.p[i + 1], j / n) / 20); for (let u = -1; u < 2; u++) for (let v = -1; v < 2; v++) set.add((a + u + 500) * 2000 + b + v + 500); } for (const k of set) { let q = this.rg!.get(k); if (!q) this.rg!.set(k, (q = [])); q.push(ri, i); } } }); }
     const q = this.rg.get((Math.floor(x / 20) + 500) * 2000 + Math.floor(z / 20) + 500); if (q) for (let j = 0; j < q.length; j += 2) { const r = D.roads[q[j]], i = q[j + 1], [a, b] = nearestOnSeg(x, z, r.p[i - 2], r.p[i - 1], r.p[i], r.p[i + 1]); if (Math.hypot(a - x, b - z) < r.w / 2 + m) return true; } return false;
   }
+  /** height of whatever roof is under this point, 0 for open ground */
+  roof(x: number, z: number) { let h = 0; for (const b of this.occ.get(Math.floor(x / 60) + ',' + Math.floor(z / 60)) || []) if (inPoly(b.p, x, z)) h = Math.max(h, b.k === 'lib' ? 11.1 : b.k === 'fac' ? Math.max(8, b.h) : b.h); for (const a of D.amphis) if (inPoly(a.p, x, z)) h = Math.max(h, 7); for (const r of D.roofs) if (h < 4.5 && inPoly(r.p, x, z)) h = 4.5; return h; }
   inside(x: number, z: number) { return (this.occ.get(Math.floor(x / 60) + ',' + Math.floor(z / 60)) || []).some((b) => inPoly(b.p, x, z)) || D.amphis.some((a) => inPoly(a.p, x, z)); }
   /** nearest free standing spot to a wished position */
   spot(x: number, z: number, r = 0.9): [number, number] { for (let d = 0; d < 60; d += 1) for (let a = 0; a < 12; a++) { const X = x + Math.cos(a * 0.5236) * d, Z = z + Math.sin(a * 0.5236) * d; if (this.solid.free(X, Z, r) && !this.inside(X, Z)) return [X, Z]; } return [x, z]; }

@@ -27,7 +27,7 @@ const EXTRA: Record<string, string> = { note: '✉️', wc: '🚻', swap: '🔁'
 interface Shot { kind: 'me' | 'seat' | 'key'; label: string; x: number; y: number; z: number; s?: Student; need: number }
 interface QS { q: string; o: string[]; ok: number; sel: number; ans: number; prog: Record<Tool, number>; hint: Record<string, number | undefined>; shared: boolean; out: number[]; paid: boolean }
 export interface Result { note: number; expelled: boolean; run: boolean }
-const NAMES = ['Riad', 'Yacine', 'Lina', 'Sofiane', 'Imène', 'Mehdi', 'Sarah', 'Billel', 'Nesrine', 'Walid', 'Kenza', 'Anouar', 'Feriel', 'Zaki', 'Ikram', 'Rayan', 'Manel', 'Oussama'];
+const NAMES = ['Riad', 'Yacine', 'Lina', 'Sofiane', 'Imène', 'Mehdi', 'Sarah', 'Billel', 'Nesrine', 'Walid', 'Kenza', 'Anouar', 'Feriel', 'Amine', 'Ikram', 'Rayan', 'Manel', 'Oussama'];
 const skillText = (s: number) => (s > 0.93 ? 'major de promo' : s > 0.72 ? 'writes confidently' : s > 0.5 ? 'hesitates a lot' : 'is drawing a horse');
 
 export class Exam {

@@ -19,7 +19,7 @@ class Input {
   down(...c: string[]) { return c.some((k) => this.d.has(k)); } hit(...c: string[]) { return c.some((k) => this.p.has(k)); }
   end() { this.p.clear(); this.u.clear(); this.mx = this.my = this.wheel = 0; }
   axis(): [number, number] { let x = (this.down('KeyD', 'ArrowRight') ? 1 : 0) - (this.down('KeyA', 'ArrowLeft') ? 1 : 0), y = (this.down('KeyW', 'ArrowUp') ? 1 : 0) - (this.down('KeyS', 'ArrowDown') ? 1 : 0); if (this.joy.x || this.joy.y) { x = this.joy.x; y = -this.joy.y; } const l = Math.hypot(x, y); return l > 1 ? [x / l, y / l] : [x, y]; }
-  label(c: string) { const n: Record<string, string> = { Mouse0: 'LEFT CLICK', Mouse2: 'RIGHT CLICK', Space: 'SPACE', ShiftLeft: 'SHIFT', Enter: 'ENTER', Tab: 'TAB', Escape: 'ESC' }; return n[c] || this.lay.get(c)?.toUpperCase() || c.replace(/^(Key|Digit)/, ''); }
+  label(c: string) { const n: Record<string, string> = { Mouse0: 'LEFT CLICK', Mouse2: 'RIGHT CLICK', Space: 'SPACE', ShiftLeft: 'SHIFT', Enter: 'ENTER', Tab: 'TAB', Escape: 'ESC', Backspace: 'BACKSPACE' }; return n[c] || this.lay.get(c)?.toUpperCase() || c.replace(/^(Key|Digit)/, ''); }
   // ---- touch ----
   private touch(el: HTMLElement) {
     const st = document.getElementById('stick')!, nub = st.firstElementChild as HTMLElement; let jid = -1, lid = -1, lx = 0, ly = 0, jx = 0, jy = 0;
