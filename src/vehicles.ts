@@ -1,0 +1,68 @@
+import * as THREE from 'three';
+import type { Campus } from './campus';
+import { clamp, damp, lerp } from './util';
+
+export type VType = 'hatch' | 'sedan' | 'van' | 'taxi' | 'police' | 'scooter';
+interface Spec { l: number; w: number; h: number; max: number; acc: number; grip: number; turn: number; name: string }
+export const SPEC: Record<VType, Spec> = {
+  hatch: { l: 3.9, w: 1.7, h: 1.45, max: 33, acc: 10, grip: 5.5, turn: 2.5, name: 'Klio Campus' }, sedan: { l: 4.4, w: 1.72, h: 1.45, max: 36, acc: 9.5, grip: 5, turn: 2.3, name: 'Symbole Bon Père' },
+  van: { l: 4.7, w: 1.9, h: 2.2, max: 27, acc: 7, grip: 4.6, turn: 1.9, name: 'Fourgon Cité U' }, taxi: { l: 4.4, w: 1.72, h: 1.45, max: 37, acc: 11, grip: 5, turn: 2.4, name: 'Taxi Clandestin' },
+  police: { l: 4.4, w: 1.75, h: 1.5, max: 39, acc: 13, grip: 6, turn: 2.6, name: 'Sécurité USTHB' }, scooter: { l: 1.8, w: 0.6, h: 1.1, max: 25, acc: 11, grip: 9, turn: 3.2, name: 'Scooter Livreur' },
+};
+export interface Vehicle { t: VType; x: number; z: number; yaw: number; vx: number; vz: number; color: number; ai?: { a: number; b: number; stuck: number }; steer: number; roll: number; parked: boolean; owner?: 'cop'; hp: number; slot: number; honk: number }
+
+function profile(pts: number[][], w: number, bev = 0.07) {
+  const s = new THREE.Shape(); pts.forEach(([x, y], i) => (i ? s.lineTo(x, y) : s.moveTo(x, y))); s.closePath();
+  const g = new THREE.ExtrudeGeometry(s, { depth: w - bev * 2, bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 2, curveSegments: 1 }); g.translate(0, 0, -(w - bev * 2) / 2); g.rotateY(-Math.PI / 2); return g;
+}
+const paint = (g: THREE.BufferGeometry, c: number) => { const k = new THREE.Color(c), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([k.r, k.g, k.b], i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g.index ? g.toNonIndexed() : g; };
+function join(gs: THREE.BufferGeometry[]) { const o = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'color']) { const n = gs.reduce((s, g) => s + g.attributes[k].array.length, 0), a = new Float32Array(n); let i = 0; for (const g of gs) { a.set(g.attributes[k].array as Float32Array, i); i += g.attributes[k].array.length; } o.setAttribute(k, new THREE.BufferAttribute(a, 3)); } return o; }
+const box = (w: number, h: number, d: number, x: number, y: number, z: number, c: number) => paint(new THREE.BoxGeometry(w, h, d).translate(x, y, z), c);
+const wheel = (r: number, w: number, x: number, z: number) => [paint(new THREE.CylinderGeometry(r, r, w, 14).rotateZ(Math.PI / 2).translate(x, r, z), 0x141416), paint(new THREE.CylinderGeometry(r * 0.6, r * 0.6, w + 0.03, 10).rotateZ(Math.PI / 2).translate(x, r, z), 0xb9bdc2)];
+function build(t: VType): [THREE.BufferGeometry, THREE.BufferGeometry] {
+  const { l, w, h } = SPEC[t], f = l / 2;
+  if (t === 'scooter') return [
+    join([paint(profile([[-0.85, 0.5], [-0.2, 0.42], [0.2, 0.3], [0.45, 0.35], [0.62, 0.95], [0.5, 0.98], [0.3, 0.45], [-0.1, 0.62], [-0.2, 0.78], [-0.9, 0.82]], 0.36, 0.05), 0xffffff)]),
+    join([...wheel(0.25, 0.12, 0, 0.72), ...wheel(0.25, 0.12, 0, -0.6), box(0.34, 0.1, 0.75, 0, 0.84, -0.45, 0x1b1b1d), box(0.62, 0.05, 0.05, 0, 1.08, 0.5, 0x222222), box(0.16, 0.14, 0.08, 0, 0.92, 0.64, 0xfff6d0), box(0.42, 0.42, 0.42, 0, 1.12, -0.86, 0xe0662a), box(0.05, 0.5, 0.05, 0, 0.55, 0.68, 0x555555)])];
+  const van = t === 'van', hood = van ? 0.95 : 0.82, tail = t === 'hatch' ? 0.95 : van ? 1.0 : 0.86;
+  const body = profile([[-f + 0.05, 0.3], [f - 0.05, 0.3], [f, 0.55], [f - 0.08, hood - 0.1], [f - (van ? 0.7 : 1.15), hood + 0.08], [-f + 0.35, tail + 0.05], [-f, tail - 0.1]], w);
+  const cab = van ? [[f - 0.75, 0.95], [f - 1.35, h - 0.08], [-f + 0.1, h - 0.05], [-f + 0.04, 0.9]] : t === 'hatch' ? [[f - 1.0, 0.85], [f - 1.7, h - 0.07], [-f + 0.55, h - 0.08], [-f + 0.1, 0.92]] : [[f - 1.1, 0.85], [f - 1.85, h - 0.07], [-f + 1.15, h - 0.08], [-f + 0.55, 0.88]];
+  const roof = [[cab[1][0] - 0.02, h - 0.1], [cab[1][0] - 0.05, h - 0.03], [cab[2][0] + 0.05, h - 0.03], [cab[2][0], h - 0.1]];
+  const paintP = [paint(body, 0xffffff), paint(profile(roof, w - 0.2, 0.05), 0xffffff)], tr: THREE.BufferGeometry[] = [paint(profile(cab, w - 0.16, 0.06), 0x18222a)];
+  if (van) paintP.push(paint(profile([[f - 2, 0.9], [f - 2, h - 0.1], [-f + 0.08, h - 0.1], [-f + 0.03, 0.9]], w - 0.08, 0.05), 0xffffff));
+  const mid = (cab[1][0] + cab[2][0]) / 2; paintP.push(paint(new THREE.BoxGeometry(w - 0.12, h - 0.95, 0.09).translate(0, 0.86 + (h - 0.95) / 2, mid), 0xffffff));
+  for (const x of [-1, 1]) for (const z of [f - 0.75, -f + 0.72]) tr.push(...wheel(0.31, 0.2, x * (w / 2 - 0.08), z));
+  for (const x of [-1, 1]) { tr.push(box(0.36, 0.15, 0.1, x * (w / 2 - 0.27), 0.62, f + 0.05, 0xfff8e0), box(0.3, 0.16, 0.08, x * (w / 2 - 0.22), 0.68, -f - 0.05, 0xc81a1a), box(0.14, 0.12, 0.08, x * (w / 2 + 0.06), 0.98, f - 1.35, 0x222222)); }
+  tr.push(box(w - 0.2, 0.16, 0.12, 0, 0.4, f, 0x232326), box(w - 0.2, 0.16, 0.12, 0, 0.4, -f, 0x232326), box(0.5, 0.12, 0.05, 0, 0.55, f + 0.04, 0xf3f3f3), box(0.5, 0.12, 0.05, 0, 0.55, -f - 0.04, 0xf2c91d));
+  if (t === 'taxi') tr.push(box(0.5, 0.16, 0.2, 0, h + 0.05, mid, 0xffe14a)); if (t === 'police') tr.push(box(0.5, 0.13, 0.22, 0.28, h + 0.05, mid, 0x1d4fff), box(0.5, 0.13, 0.22, -0.28, h + 0.05, mid, 0xff2020), box(w + 0.02, 0.18, l - 1.5, 0, 0.62, 0, 0x1f4f9c));
+  return [join(paintP), join(tr)];
+}
+export class Fleet {
+  list: Vehicle[] = []; group = new THREE.Group(); private im = {} as Record<VType, [THREE.InstancedMesh, THREE.InstancedMesh]>; private M = new THREE.Matrix4(); private c = new THREE.Color();
+  constructor(readonly cap = 80) {
+    const a = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.32, metalness: 0.35 }), b = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, metalness: 0.2 });
+    for (const t of Object.keys(SPEC) as VType[]) { const [p, q] = build(t); this.im[t] = [new THREE.InstancedMesh(p, a, cap), new THREE.InstancedMesh(q, b, cap)]; for (const m of this.im[t]) { m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.count = 0; this.group.add(m); } for (let i = 0; i < cap; i++) this.im[t][0].setColorAt(i, this.c.set(0xffffff)); }
+  }
+  add(t: VType, x: number, z: number, yaw: number, color: number, parked = true): Vehicle { const v: Vehicle = { t, x, z, yaw, vx: 0, vz: 0, color, steer: 0, roll: 0, parked, hp: 100, slot: 0, honk: 0 }; this.list.push(v); return v; }
+  remove(v: Vehicle) { const i = this.list.indexOf(v); if (i >= 0) this.list.splice(i, 1); }
+  render() {
+    const n = {} as Record<VType, number>; const E = new THREE.Euler(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), O = new THREE.Vector3(1, 1, 1);
+    for (const v of this.list) { const i = n[v.t] || 0; if (i >= this.cap) continue; n[v.t] = i + 1; this.M.compose(P.set(v.x, 0.04, v.z), Q.setFromEuler(E.set(0, v.yaw, v.roll, 'YXZ')), O); const [a, b] = this.im[v.t]; a.setMatrixAt(i, this.M); b.setMatrixAt(i, this.M); a.setColorAt(i, this.c.set(v.color)); }
+    for (const t in this.im) for (const m of this.im[t as VType]) { m.count = n[t as VType] || 0; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
+  }
+}
+export const speed = (v: Vehicle) => v.vx * Math.sin(v.yaw) + v.vz * Math.cos(v.yaw);
+/** arcade car physics; returns impact strength against walls */
+export function drive(v: Vehicle, dt: number, gas: number, steer: number, hand: boolean, C: Campus): number {
+  const s = SPEC[v.t]; let f = speed(v); const sx = Math.cos(v.yaw), sz = -Math.sin(v.yaw); let lat = v.vx * sx + v.vz * sz;
+  v.steer = lerp(v.steer, steer, damp(9, dt));
+  if (gas > 0) f += gas * s.acc * (1 - clamp(f / s.max)) * dt * (f < 0 ? 2.5 : 1); else if (gas < 0) f += gas * (f > 0.5 ? 22 : s.acc * 0.7 * (1 - clamp(-f / 10))) * dt;
+  f *= Math.exp(-(gas === 0 ? 0.55 : 0.08) * dt); if (hand) f *= Math.exp(-1.1 * dt);
+  const a = Math.abs(f), k = clamp(a / 5) * (1 - 0.55 * clamp(a / s.max)); v.yaw -= v.steer * s.turn * k * Math.sign(f) * dt * (hand ? 1.35 : 1);
+  lat *= Math.exp(-(hand ? 1.3 : s.grip) * dt);
+  const nx = Math.sin(v.yaw), nz = Math.cos(v.yaw); v.vx = nx * f + sx * lat; v.vz = nz * f + sz * lat;
+  v.x += v.vx * dt; v.z += v.vz * dt; v.roll = lerp(v.roll, v.t === 'scooter' ? v.steer * clamp(a / 12) * 0.5 : -v.steer * clamp(a / 25) * 0.05, damp(8, dt));
+  let hit = 0; const r = s.w / 2 + 0.05, o = s.l / 2 - r;
+  for (const e of [o, -o]) { const px = v.x + nx * e, pz = v.z + nz * e, [qx, qz, hx, hz] = C.solid.push(px, pz, r); if (qx !== px || qz !== pz) { v.x += qx - px; v.z += qz - pz; const into = -(v.vx * hx + v.vz * hz); if (into > 0) { hit = Math.max(hit, into); v.vx += hx * into * 1.25; v.vz += hz * into * 1.25; const cr = nx * hz - nz * hx; v.yaw -= cr * Math.sign(e) * clamp(into * 0.02, 0, 0.12); } } }
+  const X = C.ext; v.x = clamp(v.x, X.x0 + 20, X.x1 - 20); v.z = clamp(v.z, X.z0 + 20, X.z1 - 20); return hit;
+}
