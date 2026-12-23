@@ -1,3 +1,4 @@
+import { inject } from '@vercel/analytics';
 import '@fontsource/anton/400.css';
 import '@fontsource/barlow-condensed/500.css';
 import '@fontsource/barlow-condensed/600.css';
@@ -11,6 +12,7 @@ import { EXAMS, type ExamDef } from './questions';
 import { hasSave, persist, reset, save } from './save';
 import { $, key, ui } from './ui';
 import { World } from './world';
+if (import.meta.env.PROD) inject(); // Vercel Web Analytics, live site only
 
 type Mode = 'menu' | 'play' | 'exam' | 'room';
 const canvas = $('#c') as HTMLCanvasElement; let mode: Mode = 'menu', paused = true, world: World, exam: Exam | null = null, room: Interior | null = null, renderer: THREE.WebGLRenderer;
