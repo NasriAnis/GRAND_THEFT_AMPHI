@@ -26,6 +26,8 @@ export const poses = {
   back(ph: number, k: number): Pose { const p = poses.walk(ph, 0); p.ll[0] *= k; p.rl[0] *= k; p.ll[1] *= k; p.rl[1] *= k; p.y *= k; p.la = [-0.55, 0.12, 0.55]; p.ra = [-0.55, 0.12, 0.55]; p.twist = 0; p.pitch = 0; return p; },
   sit(t: number, seed: number): Pose { const p = P0(); p.y = -0.46; p.pitch = 0.3; p.ll = [1.5, 1.5]; p.rl = [1.5, 1.5]; p.hp = 0.35 + Math.sin(t * 0.7 + seed) * 0.06; p.hy = Math.sin(t * 0.3 + seed * 3) * 0.12; p.ra = [0.72 + Math.sin(t * 9 + seed) * 0.02, 0.05 + Math.sin(t * 6 + seed) * 0.03, 1.1]; p.la = [0.75, 0.1, 1.1]; return p; },
   drive(steer = 0): Pose { const p = P0(); p.y = -0.45; p.ll = [1.35, 1.1]; p.rl = [1.35, 1.1]; p.la = [1.05 + steer * 0.15, 0.1, 0.35]; p.ra = [1.05 - steer * 0.15, 0.1, 0.35]; p.pitch = 0.08; return p; },
+  /** raï shoulders. the seed picks who claps and who waves */
+  dance(t: number, seed = 0): Pose { const p = P0(), a = Math.sin(t * 5.45), b = Math.abs(Math.sin(t * 5.45)), w = Math.floor(seed) % 3; p.y = -0.05 * b; p.roll = a * 0.1; p.twist = a * 0.38; p.hy = -a * 0.25; p.hp = b * 0.12; p.ll = [0.25 * b, 0.45 * b]; p.rl = [0.1 * (1 - b), 0.4 * (1 - b)]; p.la = w === 0 ? [2.5 + a * 0.3, 0.45, 0.5] : w === 1 ? [1.35, 0.1 - b * 0.15, 1.1] : [1.5 + a * 0.5, 0.9, 1.1]; p.ra = w === 0 ? [2.5 - a * 0.3, 0.45, 0.5] : w === 1 ? [1.35, 0.1 - b * 0.15, 1.1] : [1.5 - a * 0.5, 0.9, 1.1]; return p; },
   down(): Pose { const p = P0(); p.y = -0.8; p.pitch = -1.5; p.la = [0.4, 1.2, 0.4]; p.ra = [-0.2, 1.4, 0.7]; p.ll = [0.2, 0.3]; p.rl = [-0.1, 0.5]; return p; },
   push(k: number): Pose { const p = P0(); p.pitch = 0.2 * k; p.la = [1.5 * k, 0.05, 0.3]; p.ra = [1.5 * k, 0.05, 0.3]; p.ll = [0.4 * k, 0.3 * k]; p.rl = [-0.3 * k, 0.1]; return p; },
 };

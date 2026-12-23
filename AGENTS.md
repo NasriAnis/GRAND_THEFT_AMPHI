@@ -38,7 +38,8 @@ Vite, TypeScript (strict), three.js. No UI framework: the HUD is HTML strings an
 | `src/main.ts` | Boot, main loop, modes (`menu`, `play`, `exam`, `room`), menus, photos, entering exams and rooms |
 | `src/world.ts` | Open world: player, camera, vehicles, traffic, security, shops, jobs, photo mode, map, HUD |
 | `src/campus.ts` / `campus.json` | 3D campus, collisions (`solid`), path graphs (`cars`, `walk`, `all`), building doors |
-| `src/quests.ts` | The five side quests and their rewards |
+| `src/quests.ts` | The eleven side quests (COUS battle, raï battle, couscous, sheep…) and their rewards |
+| `src/fun.ts`, `src/props.ts` | Campus nonsense: noises, dancing, banana peels, loudspeaker; sheep, couscous and COUS bus models |
 | `src/exam.ts` | Amphi, seats, students, professors' vision, cheating tools, results |
 | `src/chaos.ts` | Exam tricks, random disasters, excuses, style score, diploma |
 | `src/questions.ts` | Exams, professors, difficulty, question bank |
@@ -67,7 +68,7 @@ Vite, TypeScript (strict), three.js. No UI framework: the HUD is HTML strings an
 
 ## Keys
 
-- **Campus:** WASD move, Shift run, Space jump, E use, F vehicle, left click or Q push, C camera (X selfie), V eat, M map and taxi, J quests, G drone (once earned). Flying: Space up, Q down, Shift faster, G land. In a vehicle: Space brake, R radio, H horn.
+- **Campus:** WASD move, Shift run, Space jump, E use, F vehicle, left click or Q push, C camera (X selfie), V eat, M map and taxi, J quests, H silly noise, T dance, G drone (once earned). Flying: Space up, Q down, Shift faster, G land. In a vehicle: Space brake, R radio, H horn.
 - **Exam:** 1–9 tool, hold left click or C to cheat, right click or V to glance, Space look innocent, A/D question, W/S option, F write, E tricks, G paper ball, H ask, X swap sheets, T toilet, B denounce, R robot, P hand in.
 
 Check both lists before you bind a new key.
@@ -84,6 +85,7 @@ Check both lists before you bind a new key.
 
 - **New trick:** add it to `list()` and `use()` in `chaos.ts`. **New disaster:** `event()` and `run()`.
 - **New quest:** add an entry to `DEFS` in `quests.ts`, then handle its id in `start`, `goal`, `text`, `update` and, if needed, `near`. `stop()` must remove everything it created. Rewards are save fields used up in `Chaos.begin()` or by a trick.
+- **New silly sound:** a method in `audio.ts` built on `curve()` (pitch curve, filter, tremolo). Check its level against the others: peaks between 0.1 and 0.7.
 - **New shop or character:** `poi()` in `world.ts`.
 - **New room:** a new `Kind` and builder method in `interior.ts`, opened with `world.onEnter`.
 - **New Arduino lesson:** an entry in `LESSONS` in `arduino.ts`. Keep the electronics correct: people learn from it. `check()` gets a function that says whether two pins are connected; the first code option is the right one. The last lesson gives the drone.
