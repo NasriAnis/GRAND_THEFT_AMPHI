@@ -113,9 +113,13 @@ export class Graph {
   }
 }
 
+const FR: Record<string, string> = { 'Earth Sciences, Geography and Territorial Planning': 'des Sciences de la Terre', 'Process and Mechanical Engineering': 'de Génie Mécanique et Procédés', 'Civil Engineering': 'de Génie Civil', Chemistry: 'de Chimie', 'Electrical Engineering': 'de Génie Électrique', 'Biological Sciences': 'de Biologie', Physics: 'de Physique', 'Computer Science': 'd’Informatique', Mathematics: 'de Mathématiques' };
+function frenchName(b: Bld) { const m = /^Faculty of (.*)$/.exec(b.n || ''); return m ? 'Faculté ' + (FR[m[1]] || m[1]) : b.k === 'buv' ? b.n || 'Buvette' : (b.n || 'Bloc pédagogique').split(/ - | \+ /)[0]; }
 const EXTENT = { x0: -880 * K, x1: 960 * K, z0: -1040 * K, z1: 830 * K };
 export class Campus {
   scene = new THREE.Scene(); solid = new Collide(); cars = new Graph(); walk = new Graph(); all = new Graph(); amphis: Amphi[] = [];
+  club: [number, number] = [84, 34];
+  entries: { n: string; k: 'fac' | 'lib' | 'cafe'; x: number; z: number; nx: number; nz: number }[] = [];
   parking: { x: number; z: number; yaw: number }[] = []; tramPath: number[] = []; tramStop: [number, number] = [-38 * K, -922 * K];
   sun = new THREE.DirectionalLight(0xfff1d8, 3); hemi = new THREE.HemisphereLight(0xcfe4ff, 0x8a8058, 1.1); private night: THREE.MeshStandardMaterial[] = []; private sky: THREE.ShaderMaterial; private lamps: THREE.Points; private lampMat: THREE.PointsMaterial; map!: HTMLCanvasElement; readonly mapScale: number; readonly ext = EXTENT;
   private occ = new Map<string, Bld[]>();
@@ -167,6 +171,7 @@ export class Campus {
       if (b.k === 'mosq') { B.flat.box(cx, b.h, cz, 2.2, 8, 2.2, 0.6, c); const d = new THREE.Mesh(new THREE.SphereGeometry(3, 24, 12, 0, 6.3, 0, 1.57), new THREE.MeshStandardMaterial({ color: 0x3f8f6b, roughness: 0.4 })); d.position.set(cx + 4, b.h + 0.4, cz); d.castShadow = true; S.add(d); }
       if (G === B.res && area > 33 && R() < 0.8) for (let k = 0; k < 2; k++) { const i = ((R() * b.p.length) / 2 | 0) * 2, x = lerp(b.p[i], cx, 0.35), z = lerp(b.p[i + 1], cz, 0.35); B.flat.box(x, H + 0.5, z, 1.5, 1.3, 1.5, R() * 3, new THREE.Color(R() < 0.5 ? 0x3f6fa8 : 0xd8d4c8)); }
     }
+    const B0: Bld[] = D.buildings.filter((b) => inPoly(D.bounds, ...centroid(b.p)) && (b.k === 'lib' || b.k === 'buv' || b.k === 'rec' || (b.k === 'fac' && !/omnisport|Animalerie|Magasin|Archives|archives|Médecine|Chalets/.test(b.n || '') && polyArea(b.p) > 70)));
     // covered passages ("le serpent")
     for (const r of D.roofs) { const big = polyArea(r.p) > 72, h = big ? 4.1 : 2.7; B.con.walls(r.p, h, h + (big ? 0.7 : 0.18), 4, 4, white); B.con.cap(r.p, h + (big ? 0.7 : 0.18), 4, roofC); B.con.cap(r.p, h, 4, white, false); if (big) this.along(offsetPoly(r.p, -0.7), 7, (x, z) => { if (this.solid.free(x, z, 0.6)) cols.push([x, z]); }); }
     // amphitheatres: windowless concrete wedges rising out of the ground
@@ -188,7 +193,7 @@ export class Campus {
     const cg = new THREE.CylinderGeometry(0.24, 0.32, 3.6, 8); cg.translate(0, 1.8, 0); const ci = new THREE.InstancedMesh(cg, new THREE.MeshStandardMaterial({ color: 0xe9e4d8, roughness: 0.9 }), cols.length), M = new THREE.Matrix4(); cols.forEach(([x, z], i) => ci.setMatrixAt(i, M.makeScale(1, 1.15, 1).setPosition(x, 0, z))); ci.castShadow = true; ci.receiveShadow = true; S.add(ci);
     // campus fence
     const fence = new GB(), bp = D.bounds; for (let i = 0; i < bp.length; i += 2) { const k = (i + 2) % bp.length, l = Math.hypot(bp[k] - bp[i], bp[k + 1] - bp[i + 1]), n = Math.max(1, Math.round(l / 5)), yaw = Math.atan2(bp[k] - bp[i], bp[k + 1] - bp[i + 1]); for (let j = 0; j < n; j++) { const x = lerp(bp[i], bp[k], (j + 0.5) / n), z = lerp(bp[i + 1], bp[k + 1], (j + 0.5) / n), nr = this.nearRoad(x, z, 5); if (nr) continue; fence.box(x, 0, z, 0.22, 1.9, l / n, yaw, white); const s = l / n / 2, ux = Math.sin(yaw) * s, uz = Math.cos(yaw) * s; this.solid.add([x - ux, z - uz, x + ux, z + uz], 1.9, false); } } S.add(fence.mesh(mCon));
-    // benches, lamps
+    this.doors(B0); // benches, lamps
     const bg = new THREE.TorusGeometry(1.8, 0.24, 6, 20, 5); bg.rotateX(Math.PI / 2); bg.scale(1, 1.1, 1); bg.translate(0, 0.42, 0); const bi = new THREE.InstancedMesh(bg, new THREE.MeshStandardMaterial({ map: con, roughness: 0.9 }), D.benches.length); D.benches.forEach(([x, z], i) => bi.setMatrixAt(i, M.makeRotationY(i * 1.7).setPosition(x, 0, z))); bi.castShadow = true; S.add(bi);
     const lp: number[] = []; for (const r of D.roads) if (r.k !== 'f') this.along(r.p, 26, (x, z, dx, dz) => { const X = x - dz * (r.w / 2 + 1), Z = z + dx * (r.w / 2 + 1); if (this.solid.free(X, Z, 0.8) && !this.nearRoad(X, Z, 0.3)) lp.push(X, Z); }, false);
     const pg = new THREE.CylinderGeometry(0.06, 0.1, 6.5, 6); pg.translate(0, 3.25, 0); const pi = new THREE.InstancedMesh(pg, new THREE.MeshStandardMaterial({ color: 0x4b5258 }), lp.length / 2); const pp: number[] = []; for (let i = 0; i < lp.length; i += 2) { pi.setMatrixAt(i / 2, M.makeTranslation(lp[i], 0, lp[i + 1])); pp.push(lp[i], 6.6, lp[i + 1]); } S.add(pi);
@@ -210,6 +215,14 @@ gl_FragColor=vec4(c,1.);
 }` });
     const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), this.sky); dome.frustumCulled = false; dome.renderOrder = -10; S.add(dome);
     this.drawMap();
+  }
+  /** walk-in doors: placed on the wall facing the nearest footpath */
+  private doors(list: Bld[]) {
+    const G = new GB(), wood = new THREE.Color(0x8a5632), fr = new THREE.Color(0xf2eee4); for (const b of list) {
+      const area = polyArea(b.p), inner = offsetPoly(b.p, -1.5), pil = b.k === 'fac' && b.h > 6 && area > 290 && b.p.length < 170 && polyArea(inner) > area * 0.5, p = pil ? inner : b.p; let best: [number, number, number, number] | null = null, bd = 1e9;
+      for (let i = 0; i < p.length; i += 2) { const k = (i + 2) % p.length, dx = p[k] - p[i], dz = p[k + 1] - p[i + 1], l = Math.hypot(dx, dz); if (l < (b.k === 'buv' ? 1.8 : 3)) continue; const nx = dz / l, nz = -dx / l, n = Math.max(1, Math.round(l / 9)); for (let j = 0; j < n; j++) { const t = (j + 0.5) / n, x = p[i] + dx * t, z = p[i + 1] + dz * t, ox = x + nx * 1.4, oz = z + nz * 1.4; if (!this.solid.free(ox, oz, 0.7) || inPoly(p, ox, oz)) continue; const w = this.walk.nearest(ox, oz), d = Math.hypot(this.walk.x[w] - ox, this.walk.z[w] - oz) + (this.solid.ray(ox, oz, this.walk.x[w], this.walk.z[w]) < 1 ? 30 : 0); if (d < bd) { bd = d; best = [x, z, nx, nz]; } } }
+      if (!best) continue; const [x, z, nx, nz] = best, yaw = Math.atan2(nx, nz), n = frenchName(b); G.box(x, 0, z, 1.9, 2.4, 0.3, yaw, wood); G.box(x + nx * 0.05, 2.4, z + nz * 0.05, 2.4, 0.18, 0.7, yaw, fr); const s = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 0.42), new THREE.MeshBasicMaterial({ map: T.canvasTex(512, 86, (c) => { c.fillStyle = b.k === 'buv' ? '#c33b2e' : '#1d4f8c'; c.fillRect(0, 0, 512, 86); c.fillStyle = '#fff'; c.font = '40px Anton, Impact'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(n, 256, 46, 490); }, false) })); s.position.set(x + nx * 0.42, 2.8, z + nz * 0.42); s.rotation.y = yaw; this.scene.add(s); if (n.startsWith('Salles paires (100')) for (const o of [5, -5, 7, -7, 4, -4]) { const cx = x + nz * o, cz = z - nx * o; if (!this.solid.free(cx + nx * 1.2, cz + nz * 1.2, 0.6) || inPoly(p, cx + nx * 0.3, cz + nz * 0.3) || !inPoly(p, cx - nx * 0.3, cz - nz * 0.3)) continue; G.box(cx, 0, cz, 1.9, 2.4, 0.3, yaw, new THREE.Color(0x24509b)); G.box(cx + nx * 0.05, 2.4, cz + nz * 0.05, 2.4, 0.18, 0.7, yaw, fr); this.club = [cx + nx * 1.2, cz + nz * 1.2]; break; } this.entries.push({ n, k: b.k === 'lib' ? 'lib' : b.k === 'buv' ? 'cafe' : 'fac', x: x + nx * 1.1, z: z + nz * 1.1, nx, nz });
+    } this.scene.add(G.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 })));
   }
   private letter(l: string) { return T.canvasTex(128, 128, (c) => { c.fillStyle = '#1d4f8c'; c.beginPath(); c.arc(64, 64, 60, 0, 7); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 5; c.stroke(); c.fillStyle = '#fff'; c.font = 'bold 84px Anton, Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(l, 64, 69); }, false); }
   private farAxis(p: number[], cx: number, cz: number): [number, number, number] { let b: [number, number, number] = [1, 0, 1]; for (let i = 0; i < p.length; i += 2) { const d = Math.hypot(p[i] - cx, p[i + 1] - cz); if (d > b[2]) b = [(p[i] - cx) / d, (p[i + 1] - cz) / d, d]; } return b; }

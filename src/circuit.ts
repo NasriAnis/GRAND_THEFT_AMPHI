@@ -1,0 +1,25 @@
+import { audio } from './audio';
+import { input } from './input';
+import { $, key, ui } from './ui';
+import { pick } from './util';
+type G = 'AND' | 'OR' | 'XOR' | 'NAND' | 'NOR'; const F: Record<G, (a: number, b: number) => number> = { AND: (a, b) => a & b, OR: (a, b) => a | b, XOR: (a, b) => a ^ b, NAND: (a, b) => 1 - (a & b), NOR: (a, b) => 1 - (a | b) }, SY: Record<G, string> = { AND: '&', OR: '≥1', XOR: '=1', NAND: '&', NOR: '≥1' };
+/** CELEC repair bench: set four switches so the LED will light, then power on. Three fuses for three boards. */
+export function circuitGame(): Promise<boolean> {
+  ui.busy = true; input.unlock(); ui.prompt(''); const p = $('#panel'); p.hidden = false; p.innerHTML = `<div class="card circ" role="dialog" aria-label="Circuit repair"><h2>Repair bench</h2><p id="ct"></p><canvas width="1120" height="520"></canvas><div class="sw"></div><button class="opt" id="cp"><kbd>↵</kbd><span>Power on</span><small>a wrong setting burns a fuse</small></button><button class="opt" id="cq"><span>Give up</span></button></div>`;
+  const c = (p.querySelector('canvas') as HTMLCanvasElement).getContext('2d')!; let n = 1, fuse = 3, s = [0, 0, 0, 0], lit = -1, lock = false, g: G[] = [], inv = [0, 0, 0, 0];
+  const out = (v: number[]) => { const w = v.map((k, i) => k ^ inv[i]); return F[g[2]](F[g[0]](w[0], w[1]), F[g[1]](w[2], w[3])); };
+  const make = () => { for (;;) { const all: G[] = n < 2 ? ['AND', 'OR', 'NOR'] : ['AND', 'OR', 'XOR', 'NAND', 'NOR']; g = [pick(all), pick(all), pick(all)]; inv = s.map(() => (n > 1 && Math.random() < 0.18 * n ? 1 : 0)); let k = 0; for (let i = 0; i < 16; i++) k += out([i & 1, (i >> 1) & 1, (i >> 2) & 1, i >> 3]); if (k >= 1 && k <= 5 - n && !out([0, 0, 0, 0])) break; } s = [0, 0, 0, 0]; lit = -1; };
+  const draw = () => {
+    c.fillStyle = '#0f3b2c'; c.fillRect(0, 0, 1120, 520); c.fillStyle = '#ffffff0c'; for (let x = 20; x < 1120; x += 28) for (let y = 20; y < 520; y += 28) c.fillRect(x, y, 3, 3); c.lineWidth = 5; const wire = (q: number[][]) => { c.strokeStyle = '#d6a54a'; c.beginPath(); q.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.stroke(); };
+    const gate = (x: number, y: number, t: G) => { c.fillStyle = '#efe7d6'; c.fillRect(x, y, 130, 130); c.fillStyle = '#14110d'; c.font = '46px Anton'; c.textAlign = 'center'; c.fillText(SY[t], x + 65, y + 66); c.font = '600 25px "Barlow Condensed"'; c.fillText(t, x + 65, y + 108); if (t[0] === 'N') { c.beginPath(); c.arc(x + 141, y + 65, 10, 0, 7); c.fillStyle = '#efe7d6'; c.fill(); c.strokeStyle = '#14110d'; c.lineWidth = 3; c.stroke(); c.lineWidth = 5; } };
+    const Y = [85, 165, 345, 425]; Y.forEach((y, i) => { wire([[130, y], [400, y]]); if (inv[i]) { c.fillStyle = '#efe7d6'; c.beginPath(); c.moveTo(230, y - 26); c.lineTo(230, y + 26); c.lineTo(275, y); c.fill(); c.beginPath(); c.arc(283, y, 8, 0, 7); c.fill(); c.font = '600 19px "Barlow Condensed"'; c.textAlign = 'center'; c.fillText('NOT', 250, y - 32); } c.fillStyle = s[i] ? '#f2b22c' : '#2a2620'; c.fillRect(56, y - 28, 76, 56); c.fillStyle = s[i] ? '#14110d' : '#efe7d6'; c.font = '34px Anton'; c.textAlign = 'center'; c.fillText('ABCD'[i] + s[i], 94, y + 13); });
+    wire([[540, 125], [640, 125], [640, 225], [700, 225]]); wire([[540, 385], [640, 385], [640, 295], [700, 295]]); wire([[850, 260], [985, 260]]); gate(400, 60, g[0]); gate(400, 320, g[1]); gate(700, 195, g[2]); const q = c.createRadialGradient(1010, 260, 4, 1010, 260, lit === 1 ? 100 : 36); q.addColorStop(0, lit === 1 ? '#fff' : '#5a2320'); q.addColorStop(0.3, lit === 1 ? '#ff5a3c' : '#3c1714'); q.addColorStop(1, '#0000'); c.fillStyle = q; c.fillRect(900, 150, 220, 220);
+    $('#ct').innerHTML = `Board ${n} of 3. Fuses left: ${'▮'.repeat(fuse)}${'▯'.repeat(3 - fuse)}. Set the switches so the LED lights up.`; p.querySelector('.sw')!.innerHTML = s.map((v, i) => `<button data-i="${i}" class="${v ? 'on' : ''}">${key('Digit' + (i + 1))} ${'ABCD'[i]} = ${v}</button>`).join('');
+  };
+  return new Promise((res) => {
+    const end = (ok: boolean) => { removeEventListener('keydown', k); p.hidden = true; p.onclick = null; ui.busy = false; input.end(); input.clear(); input.lock(); res(ok); };
+    const flip = (i: number) => { if (lock) return; s[i] ^= 1; audio.tap(); draw(); }, power = () => { if (lock) return; lock = true; lit = out(s); draw(); if (lit) { audio.ok(); setTimeout(() => { lock = false; if (++n > 3) end(true); else { make(); draw(); } }, 900); } else { audio.bad(); audio.hiss(0.3, 900, 0.3); fuse--; draw(); setTimeout(() => { lock = false; if (!fuse) end(false); }, 600); } };
+    const k = (e: KeyboardEvent) => { const d = /^(Digit|Numpad)([1-4])$/.exec(e.code); if (d) flip(+d[2] - 1); if (e.code === 'Enter' || e.code === 'NumpadEnter') { e.preventDefault(); power(); } }; addEventListener('keydown', k);
+    p.onclick = (e) => { const b = (e.target as HTMLElement).closest('button'); if (!b) return; if (b.dataset.i) flip(+b.dataset.i); else if (b.id === 'cp') power(); else if (b.id === 'cq' && !lock) end(false); }; make(); draw();
+  });
+}
