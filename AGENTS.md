@@ -25,11 +25,11 @@ There is no linter and no unit test suite. Testing means driving the real game (
 
 Static site on Vercel's free Hobby plan, settings in `vercel.json`. **Every push to `main` updates the live site**, usually in under a minute, and people are playing it. After pushing, check that the live page serves the same `assets/index-*.js` name as your local `dist/`.
 
-No backend, no environment variables, no secrets. Vercel Web Analytics is started in `src/main.ts` in production builds only; `/_vercel/insights/script.js` returning 404 under `vite preview` is expected.
+No backend, no environment variables, no secrets. Multiplayer is browser to browser (see below). Vercel Web Analytics is started in `src/main.ts` in production builds only; `/_vercel/insights/script.js` returning 404 under `vite preview` is expected.
 
 ## Stack
 
-Vite, TypeScript (strict), three.js. No UI framework: the HUD is HTML strings and CSS. No asset files: textures are drawn on canvas, sounds are synthesised with WebAudio, models are built from primitives. Keep it that way, it is why the game loads fast.
+Vite, TypeScript (strict), three.js, PeerJS (loaded only when somebody opens a room). No UI framework: the HUD is HTML strings and CSS. No asset files: textures are drawn on canvas, sounds are synthesised with WebAudio, models are built from primitives. Keep it that way, it is why the game loads fast.
 
 ## Files
 
@@ -54,6 +54,8 @@ Vite, TypeScript (strict), three.js. No UI framework: the HUD is HTML strings an
 | `src/drift.ts` | Tyre smoke, skid marks, drift score and pay, speedometer |
 | `src/audio.ts`, `src/textures.ts` | All sound and all textures |
 | `src/input.ts`, `src/ui.ts` | Keyboard, mouse, touch; subtitles, prompts, choice panel |
+| `src/net.ts` | Rooms for friends: connecting, passing messages on, cleaning everything that arrives |
+| `src/mates.ts` | Friends on the campus: bodies, cars, name tags, chat, riding along |
 | `src/save.ts`, `src/util.ts` | localStorage save; maths and random helpers |
 | `tools/build-map.py` | Turns an Overpass (OpenStreetMap) export into `campus.json` |
 | `tools/shoot.mjs` | Drives the game in headless Chromium for tests |
@@ -72,9 +74,9 @@ Vite, TypeScript (strict), three.js. No UI framework: the HUD is HTML strings an
 
 ## Keys
 
-- **Campus:** WASD move, Shift run, Space jump, E use, F vehicle, left click or Q push, C camera (X selfie), V eat, M map and taxi, J quests, H silly noise, T dance, G drone (once earned). Flying: Space up, Q down, Shift faster, G land. In a vehicle: Space handbrake and drift, R radio, H horn.
+- **Campus:** WASD move, Shift run, Space jump, E use, F vehicle, left click or Q push, C camera (X selfie), V eat, M map and taxi, J quests, H silly noise, T dance, G drone (once earned), N chat (in a room). Flying: Space up, Q down, Shift faster, G land. In a vehicle: Space handbrake and drift, R radio, H horn.
 - **Calisthenics:** E grab or let go, Space hold for a rep (and to time a big move), W big move, left click or Q hold a figure, A/D balance, S back under the bar.
-- **Exam:** 1–9 tool, hold left click or C to cheat, right click or V to glance, Space look innocent (tap: cough), A/D question, W/S option, F write, E tricks, G paper ball, H ask, X swap sheets, T toilet, B denounce, R robot, P hand in.
+- **Exam:** 1–9 tool, hold left click or C to cheat, right click or V to glance, Space look innocent (tap: cough), A/D question, W/S option, F write, E tricks, G paper ball, H ask, X swap sheets, T toilet, B denounce, R robot, N whisper to friends, P hand in.
 
 Check both lists before you bind a new key.
 
@@ -86,6 +88,16 @@ Check both lists before you bind a new key.
 - Things that keep cheating hard, all in `chaos.ts`: gadgets betray you (`OOPS`, `tempt()`, cough with Space in time), surprise orders (`ORDERS`, `obey()`), and the surveillance drone (`launch()`, `patrol()`, shot down with a paper ball). In `exam.ts`, `heat` makes a tool louder each time it is used, so players must vary.
 - Professors fall for one kind of excuse and hate another: see `LIKE` and `HATE` in `chaos.ts`, indexed by the professor's `look`.
 - In `questions.ts` the **first option is always the right one**; options are shuffled at runtime.
+
+## Multiplayer
+
+- Up to 8 friends. One browser hosts and the others connect to it with a 5-character code or a `?r=CODE` link. PeerJS's free public service only introduces them. There is no server of ours, so when the host leaves, the room closes. A reload rejoins by itself (`resume()`).
+- Each player simulates their own world: students, traffic, police, money and quests are not shared. `State` (15 times a second) carries what friends must see. One-off messages have a `k`: `c` chat, `e` push or noise, `x` exam invitation, `a` whisper, `d` loud trick, `r` result. A new kind must be added to `KINDS`.
+- **Never trust what arrives.** Names and messages end up in `innerHTML`: pass text through `cleanName` or `cleanText`, numbers through `num`, and look ids up with `Object.hasOwn`.
+- If a message changes meaning, raise `V` in `net.ts`, so old open pages are told to refresh.
+- A shared exam (`Co` in `exam.ts`) sends one seed. Questions and students are drawn inside `fixed(seed, …)`: nothing in there may depend on the save. Professors walk where the lowest-numbered player sees them (`lead`), but suspicion is personal.
+- Friends are `Student` objects with `mate` set. They sit in `seat.who` but not in `studs`, so random events never pick them.
+- Test with two browser contexts in one Playwright script. This uses the real PeerJS service.
 
 ## Recipes
 

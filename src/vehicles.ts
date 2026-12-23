@@ -16,7 +16,7 @@ export const SPEC: Record<VType, Spec> = {
   p208: { ...dim('p208'), max: 38, acc: 11.5, grip: 6, turn: 2.6, name: 'Peugeot 208 GT', loose: 1.6, eng: 1 }, golf: { ...dim('golf'), max: 46, acc: 16.5, grip: 6.6, turn: 2.55, name: 'Golf 8 R', loose: 1.25, eng: 1 }, leon: { ...dim('leon'), max: 45, acc: 15.5, grip: 6.4, turn: 2.6, name: 'Cupra Leon VZ', loose: 1.2, eng: 1 },
   formentor: { ...dim('formentor'), max: 44, acc: 15, grip: 6.2, turn: 2.45, name: 'Cupra Formentor VZ', loose: 1.3, eng: 1 }, huracan: { ...dim('huracan'), max: 57, acc: 23, grip: 7.2, turn: 2.6, name: 'Lamborghini Huracán', loose: 1.0, eng: 2 }, aventador: { ...dim('aventador'), max: 60, acc: 24, grip: 7, turn: 2.45, name: 'Lamborghini Aventador', loose: 0.95, eng: 3 },
 };
-export interface Vehicle { t: VType; x: number; z: number; yaw: number; vx: number; vz: number; color: number; ai?: { a: number; b: number; stuck: number }; steer: number; roll: number; parked: boolean; owner?: 'cop'; hp: number; slot: number; honk: number; /** 0 to 1 while the tyres have let go */ slide?: number; spin?: number; spin2?: number; lx?: number; lz?: number; pit?: number }
+export interface Vehicle { t: VType; x: number; z: number; yaw: number; vx: number; vz: number; color: number; ai?: { a: number; b: number; stuck: number }; steer: number; roll: number; parked: boolean; owner?: 'cop'; /** driven by this friend, somewhere else */ net?: number; hp: number; slot: number; honk: number; /** 0 to 1 while the tyres have let go */ slide?: number; spin?: number; spin2?: number; lx?: number; lz?: number; pit?: number }
 
 function profile(pts: number[][], w: number, bev = 0.07) {
   const s = new THREE.Shape(); pts.forEach(([x, y], i) => (i ? s.lineTo(x, y) : s.moveTo(x, y))); s.closePath();
