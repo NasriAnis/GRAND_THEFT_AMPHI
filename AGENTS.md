@@ -1,0 +1,113 @@
+# Grand Theft Amphi: Bab Ezzouar
+
+Instructions for AI agents (and people) working on this repo. `CLAUDE.md` only imports this file, so edit this one.
+
+A GTA-style browser game set in the USTHB campus in Algiers. You explore, take quests, buy gear, then sit four exams where you pick a seat and cheat without being seen. Live at https://grand-theft-amphi.vercel.app.
+
+## What the owner wants
+
+- **Fun first.** Funny, surprising, "waw". Algerian student humour: délestage, couscous, mhadjeb, trams, moustaches.
+- **Condensed.** No long walks. Put new places within about 10 seconds' run (90 m) of the spawn.
+- **Exams stay hardcore.** Looking around is noticed; careless play gets you expelled from exam 2 on. New help for the player should cost something or be limited.
+- **Plain words on screen.** Write "LEFT CLICK", never "LMB". Short sentences.
+- **Dependencies stay in this folder.** Never install anything system-wide; ask first if something seems to need it.
+- **Always push.** When a change is finished and tested, commit it (one commit per request) and push to `main`. Never force-push.
+
+## Commands
+
+    npm install          # if dev packages are missing: npm install --include=dev
+    npm run dev          # play locally
+    npm run build        # type-check + static build in dist/ (run before every push)
+
+There is no linter and no unit test suite. Testing means driving the real game (see Testing).
+
+## Deployment
+
+Static site on Vercel's free Hobby plan, settings in `vercel.json`. **Every push to `main` updates the live site**, usually in under a minute, and people are playing it. After pushing, check that the live page serves the same `assets/index-*.js` name as your local `dist/`.
+
+No backend, no environment variables, no secrets. Vercel Web Analytics is started in `src/main.ts` in production builds only; `/_vercel/insights/script.js` returning 404 under `vite preview` is expected.
+
+## Stack
+
+Vite, TypeScript (strict), three.js. No UI framework: the HUD is HTML strings and CSS. No asset files: textures are drawn on canvas, sounds are synthesised with WebAudio, models are built from primitives. Keep it that way, it is why the game loads fast.
+
+## Files
+
+| File | What it holds |
+| --- | --- |
+| `src/main.ts` | Boot, main loop, modes (`menu`, `play`, `exam`, `room`), menus, photos, entering exams and rooms |
+| `src/world.ts` | Open world: player, camera, vehicles, traffic, security, shops, jobs, photo mode, map, HUD |
+| `src/campus.ts` / `campus.json` | 3D campus, collisions (`solid`), path graphs (`cars`, `walk`, `all`), building doors |
+| `src/quests.ts` | The five side quests and their rewards |
+| `src/exam.ts` | Amphi, seats, students, professors' vision, cheating tools, results |
+| `src/chaos.ts` | Exam tricks, random disasters, excuses, style score, diploma |
+| `src/questions.ts` | Exams, professors, difficulty, question bank |
+| `src/interior.ts` | Walk-in rooms: faculty, cafeteria, library, CELEC club; theft and witnesses |
+| `src/food.ts`, `src/circuit.ts` | Food menu and bag; CELEC repair mini-game |
+| `src/crowd.ts`, `src/cat.ts` | Instanced humans, looks and poses; cats |
+| `src/vehicles.ts` | Vehicle models and driving |
+| `src/audio.ts`, `src/textures.ts` | All sound and all textures |
+| `src/input.ts`, `src/ui.ts` | Keyboard, mouse, touch; subtitles, prompts, choice panel |
+| `src/save.ts`, `src/util.ts` | localStorage save; maths and random helpers |
+| `tools/build-map.py` | Turns an Overpass (OpenStreetMap) export into `campus.json` |
+| `tools/shoot.mjs` | Drives the game in headless Chromium for tests |
+
+## Conventions
+
+- **Axes:** x is east, z is south, y is up, in metres. World forward is `(sin yaw, cos yaw)`; turning right decreases yaw. In an exam, students face −z and camera yaw 0 looks at the board.
+- **Scale:** `K = 0.6` in `campus.ts` shrinks the real map when it loads. World code uses scaled coordinates; coordinates read from `campus.json` by hand must be multiplied by `K`.
+- **Placing things:** use `campus.spot(x, z, radius)` to get a free position. Never place at raw coordinates.
+- **Keys:** use physical codes (`KeyE`, `Digit1`) so AZERTY and QWERTY both work, and show them with `key('KeyE')`. `input.hit` is true for one frame, `input.down` while held.
+- **Touch:** every action needs a button through `input.buttons([...])`. Phones have no hover, wheel or right click.
+- **Text:** `ui.sub` for speech, `ui.big` for titles, `ui.help` for instructions, `ui.prompt` for the current action, `ui.choose` for a modal. `ui.choose` pauses the game (`ui.busy`) and resolves to the option index, or −1 when its time limit runs out.
+- **HTML updates:** go through `html(selector, string)`, which skips unchanged content.
+- **Saving:** add new fields to both `Save` and `def()` in `save.ts` so old saves still load, then call `persist()`. Never rename the storage key or drop fields: players would lose progress.
+- **Style:** dense TypeScript with long lines, and short comments only where the reason is not obvious. Match the file you are in.
+
+## Keys
+
+- **Campus:** WASD move, Shift run, Space jump, E use, F vehicle, left click or Q push, C camera (X selfie), V eat, M map and taxi, J quests. In a vehicle: Space brake, R radio, H horn.
+- **Exam:** 1–9 tool, hold left click or C to cheat, right click or V to glance, Space look innocent, A/D question, W/S option, F write, E tricks, G paper ball, H ask, X swap sheets, T toilet, B denounce, R robot, P hand in.
+
+Check both lists before you bind a new key.
+
+## How the exam works
+
+- Each professor has `vis` (how well they see you: distance, students in the way, where they look) and `sus` (0 to 100). At 100, `strike()` runs. `chaos.veil()` scales `vis` during tricks and power cuts.
+- `strike()` first offers an excuse (`chaos.showdown`, two per exam, none left after one works), then `punish()`. Algo and Analyse allow 3 strikes, Physique and the Rattrapage 2.
+- Answers live in `q.hint[source]`; −1 means "looked, found nothing". Any new source needs an icon in `EXTRA` (`exam.ts`) and a label in `LABEL` (`chaos.ts`). The style score picks it up by itself.
+- Professors fall for one kind of excuse and hate another: see `LIKE` and `HATE` in `chaos.ts`, indexed by the professor's `look`.
+- In `questions.ts` the **first option is always the right one**; options are shuffled at runtime.
+
+## Recipes
+
+- **New trick:** add it to `list()` and `use()` in `chaos.ts`. **New disaster:** `event()` and `run()`.
+- **New quest:** add an entry to `DEFS` in `quests.ts`, then handle its id in `start`, `goal`, `text`, `update` and, if needed, `near`. `stop()` must remove everything it created. Rewards are save fields used up in `Chaos.begin()` or by a trick.
+- **New shop or character:** `poi()` in `world.ts`.
+- **New room:** a new `Kind` and builder method in `interior.ts`, opened with `world.onEnter`.
+- **New exam:** an entry in `EXAMS`. Also add its id to the per-exam tables in `hard()` and `start()` in `exam.ts`.
+
+## Testing
+
+Start a server, then run a script against it:
+
+    npx vite --port 5199 --strictPort
+    BROWSER=/path/to/chromium node tools/shoot.mjs my-test.mjs
+    TOUCH=1 node tools/shoot.mjs my-test.mjs       # emulated phone
+
+The script exports `default async (page) => {}`. In dev, or with `#debug` in the URL, `window.game` gives you `world`, `exam`, `room`, `save`, `input`, `ui`, `begin()`, `enterExam(def)` and `step(frames)`. The runner prints console errors. Keep test scripts and screenshots out of the repo.
+
+- Stub `game.input.lock = () => {}` first, or losing the pointer lock pauses the game.
+- For fast simulation, call `game.renderer.setAnimationLoop(null)` and use `game.step(n)`. Text timers use real time, so messages overlap in fast-forwarded screenshots.
+- Exam bots that never await must set `game.exam.chaos.chances = 0`, or excuses block the strikes.
+- Measure FPS in real time with nothing else running. The target is 60.
+- Look at the screenshots, on desktop and phone. Most bugs so far were visual or in prompts.
+- For balance, a careful bot with gear should pass and a careless one should be expelled from exam 2 on.
+- Stop only the servers you started.
+
+## Rules
+
+- This is a parody: characters are fictional and it is not affiliated with USTHB. Keep the disclaimer in the menu, and never use real professors' or students' names.
+- Keep the OpenStreetMap credit (ODbL) in the menu and README. The licence requires it.
+- CELEC is a real club. Its room and characters are invented, so keep it friendly.
+- No personal data, local paths or secrets in the repo.
