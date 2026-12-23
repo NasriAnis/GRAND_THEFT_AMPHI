@@ -20,6 +20,8 @@ The campus is shrunk by `K` in `src/campus.ts` (0.6 = 60% of real distances). Ch
 
 Walk-in rooms live in `src/interior.ts` (faculty, cafeteria, library, CELEC club), food in `src/food.ts` and the club's repair game in `src/circuit.ts`. Doors are placed automatically by `doors()` in `src/campus.ts`.
 
+Side quests are in `src/quests.ts`; exam tricks, random disasters, excuses and the style score are in `src/chaos.ts`.
+
 Add `#debug` to the URL to expose `window.game` in the console. `tools/shoot.mjs` drives the game in a local Chromium for tests.
 
 Parody, not affiliated with USTHB; all characters are fictional. Map data © OpenStreetMap contributors, [ODbL](https://www.openstreetmap.org/copyright). Heights, façades and interiors are artistic interpretation.

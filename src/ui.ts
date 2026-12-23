@@ -13,11 +13,12 @@ export const ui = {
   flash(sel: string, t: string, ms = 3500) { const e = $(sel); e.textContent = t; e.classList.add('on'); setTimeout(() => e.classList.remove('on'), ms); },
   clear() { html('#sub', ''); html('#prompt', ''); $('#help').classList.remove('on'); $('#big').classList.remove('on'); },
   busy: false,
-  /** modal choice; resolves with the option index */
-  choose(title: string, body: string, opts: { t: string; r?: string; off?: boolean }[]): Promise<number> {
+  /** modal choice; resolves with the option index, or -1 when the optional time limit (seconds) runs out */
+  choose(title: string, body: string, opts: { t: string; r?: string; off?: boolean }[], limit = 0): Promise<number> {
     ui.busy = true; input.unlock(); ui.prompt(''); const p = $('#panel'); p.innerHTML = `<div class="card" role="dialog" aria-label="${title.replace(/<[^>]*>|"/g, '')}"><h2>${title}</h2><p>${body}</p></div>`; p.hidden = false; const c = p.firstElementChild!;
     return new Promise((res) => {
-      const done = (i: number) => { if (opts[i]?.off) return; removeEventListener('keydown', k); p.hidden = true; ui.busy = false; audio.init(); audio.ui(); input.end(); input.clear(); input.lock(); res(i); };
+      const t0 = performance.now(), bar = limit ? document.createElement('div') : null; if (bar) { bar.className = 'lim'; bar.innerHTML = '<i></i>'; c.append(bar); } const iv = limit ? setInterval(() => { const k = (performance.now() - t0) / 1000 / limit; (bar!.firstChild as HTMLElement).style.width = `${Math.max(0, 100 - k * 100)}%`; if (k >= 1) done(-1); }, 80) : 0;
+      const done = (i: number) => { if (opts[i]?.off) return; clearInterval(iv); removeEventListener('keydown', k); p.hidden = true; ui.busy = false; audio.init(); audio.ui(); input.end(); input.clear(); input.lock(); res(i); };
       const k = (e: KeyboardEvent) => { const n = /^(Digit|Numpad)([1-9])$/.exec(e.code); if (n && +n[2] <= opts.length) { e.preventDefault(); done(+n[2] - 1); } };
       opts.forEach((o, i) => { const b = document.createElement('button'); b.className = 'opt'; b.disabled = !!o.off; b.innerHTML = `<kbd>${i + 1}</kbd><span>${o.t}</span>${o.r ? `<small>${o.r}</small>` : ''}`; b.onclick = () => done(i); c.append(b); }); addEventListener('keydown', k); (c.querySelector('button:not(:disabled)') as HTMLElement)?.focus({ preventScroll: true });
     });

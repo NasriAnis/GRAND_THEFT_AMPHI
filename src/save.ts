@@ -1,6 +1,8 @@
-export interface Save { money: number; notes: Record<string, number>; polys: string[]; paper: number; ear: boolean; amina: boolean; coffee: number; data: number; balls: number; respect: number; intro: boolean; race: number; caught: number; watch: boolean; ink: number; shots: string[]; food: Record<string, number>; study: number; bot: number; escaped: number; quality: number; sens: number; vol: number }
-const def = (): Save => ({ money: 600, notes: {}, polys: [], paper: 0, ear: false, amina: false, coffee: 0, data: 1, balls: 2, respect: 0, intro: false, race: 0, caught: 0, watch: false, ink: 0, shots: [], food: {}, study: 0, bot: 0, escaped: 0, quality: 1, sens: 1, vol: 0.7 });
+export interface Save { money: number; notes: Record<string, number>; polys: string[]; paper: number; ear: boolean; amina: boolean; coffee: number; data: number; balls: number; respect: number; intro: boolean; race: number; caught: number; watch: boolean; ink: number; shots: string[]; food: Record<string, number>; study: number; bot: number; cat: number; leak: number; extra: number; late: number; mous: number; done: Record<string, number>; style: number; escaped: number; quality: number; sens: number; vol: number }
+const def = (): Save => ({ money: 600, notes: {}, polys: [], paper: 0, ear: false, amina: false, coffee: 0, data: 1, balls: 2, respect: 0, intro: false, race: 0, caught: 0, watch: false, ink: 0, shots: [], food: {}, study: 0, bot: 0, cat: 0, leak: 0, extra: 0, late: 0, mous: 0, done: {}, style: 0, escaped: 0, quality: 1, sens: 1, vol: 0.7 });
 const K = 'grand-theft-amphi';
+/** state shared between the campus and the rooms, not saved. heist: 1 = wanted, 2 = in your bag */
+export const live = { heist: 0 };
 export let save: Save = def();
 try { save = { ...def(), ...JSON.parse(localStorage.getItem(K) || '{}') }; } catch { /* private mode */ }
 export const persist = () => { try { localStorage.setItem(K, JSON.stringify(save)); } catch { /* private mode */ } };
