@@ -5,7 +5,7 @@ import { pick, rand, TAU } from './util';
 /** Every human in the game lives here: one InstancedMesh per body part, so a full amphi costs ~14 draw calls. */
 export interface Look {
   skin: number; hair: number; top: number; sleeve: number; pants: number; shoe: number;
-  style: 'short' | 'long' | 'hijab' | 'cap' | 'bald'; bag?: number; scale: number; beard?: boolean; glasses?: boolean;
+  style: 'short' | 'long' | 'hijab' | 'cap' | 'bald'; bag?: number; scale: number; /** arm thickness, 1 is normal */ buff?: number; beard?: boolean; glasses?: boolean;
 }
 export interface Pose {
   y: number; pitch: number; roll: number; twist: number; hy: number; hp: number;
@@ -106,7 +106,7 @@ export class Crowd {
   remove(i: number) { if (i < 0 || !this.looks[i]) return; this.hide(i); this.looks[i] = null; this.free.push(i); }
   set(i: number, x: number, y: number, z: number, yaw: number, p: Pose, noHead = false) {
     if (i < 0) return; const l = this.looks[i]; if (!l) return;
-    const [B, C, H, A, F] = S, m = this.m, s = l.scale;
+    const [B, C, H, A, F, W] = S, m = this.m, s = l.scale, bf = l.buff || 1;
     B.compose(v.set(x, y + (0.93 + p.y) * s, z), q.setFromEuler(e.set(0, yaw, p.roll, 'YXZ')), sc.set(s, s, s));
     m.hip.setMatrixAt(i, B);
     C.copy(B).multiply(local(F, 0, 0.02, 0, p.pitch, p.twist, 0));
@@ -117,8 +117,8 @@ export class Crowd {
     m.beard.setMatrixAt(i, l.beard ? H : ZERO); m.glasses.setMatrixAt(i, l.glasses ? H : ZERO);
     for (let k = 0; k < 2; k++) {
       const sg = k ? -1 : 1, a = k ? p.ra : p.la, g = k ? p.rl : p.ll;
-      A.copy(C).multiply(local(F, 0.2 * sg, 0.44, 0, -a[0], 0, a[1] * sg)); m.uarm.setMatrixAt(i * 2 + k, A);
-      A.multiply(local(F, 0, -0.27, 0, -a[2], 0, 0)); m.farm.setMatrixAt(i * 2 + k, A); m.hand.setMatrixAt(i * 2 + k, A);
+      A.copy(C).multiply(local(F, 0.2 * sg, 0.44, 0, -a[0], 0, a[1] * sg)); m.uarm.setMatrixAt(i * 2 + k, bf === 1 ? A : W.copy(A).scale(v.set(bf, 1, bf)));
+      A.multiply(local(F, 0, -0.27, 0, -a[2], 0, 0)); m.farm.setMatrixAt(i * 2 + k, bf === 1 ? A : W.copy(A).scale(v.set(1 + (bf - 1) * 0.6, 1, 1 + (bf - 1) * 0.6))); m.hand.setMatrixAt(i * 2 + k, A);
       A.copy(B).multiply(local(F, 0.085 * sg, -0.05, 0, p.pitch < -1 ? p.pitch - g[0] : -g[0], 0, 0.02 * sg)); m.thigh.setMatrixAt(i * 2 + k, A);
       A.multiply(local(F, 0, -0.43, 0, g[1], 0, 0)); m.shin.setMatrixAt(i * 2 + k, A); m.shoe.setMatrixAt(i * 2 + k, A);
     }

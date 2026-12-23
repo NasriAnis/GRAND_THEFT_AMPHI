@@ -47,6 +47,7 @@ Vite, TypeScript (strict), three.js. No UI framework: the HUD is HTML strings an
 | `src/shop.ts` | Superette Les 200: school supplies, kridi (credit), the counter menus |
 | `src/arduino.ts`, `src/drone.ts` | Zaki's five wiring lessons; the drones Zaki and the player ride |
 | `src/food.ts`, `src/circuit.ts` | Food menu and bag; CELEC repair mini-game |
+| `src/gym.ts` | Calisthenics park between Chemistry and Biology: moves, body poses, Coach Kamel's challenges, muscle levels |
 | `src/crowd.ts`, `src/cat.ts` | Instanced humans, looks and poses; cats |
 | `src/vehicles.ts` | Vehicle models and driving |
 | `src/audio.ts`, `src/textures.ts` | All sound and all textures |
@@ -70,6 +71,7 @@ Vite, TypeScript (strict), three.js. No UI framework: the HUD is HTML strings an
 ## Keys
 
 - **Campus:** WASD move, Shift run, Space jump, E use, F vehicle, left click or Q push, C camera (X selfie), V eat, M map and taxi, J quests, H silly noise, T dance, G drone (once earned). Flying: Space up, Q down, Shift faster, G land. In a vehicle: Space brake, R radio, H horn.
+- **Calisthenics:** E grab or let go, Space hold for a rep (and to time a big move), W big move, left click or Q hold a figure, A/D balance, S back under the bar.
 - **Exam:** 1–9 tool, hold left click or C to cheat, right click or V to glance, Space look innocent (tap: cough), A/D question, W/S option, F write, E tricks, G paper ball, H ask, X swap sheets, T toilet, B denounce, R robot, P hand in.
 
 Check both lists before you bind a new key.
@@ -88,6 +90,7 @@ Check both lists before you bind a new key.
 - **New trick:** add it to `list()` and `use()` in `chaos.ts`. **New disaster:** `event()` and `run()`.
 - **New school supply:** an entry in `SUPPLIES` in `shop.ts`; `Chaos.begin()` moves it from `save.sup` to `chaos.kit`, then test `kit.has(id)` where it matters. **New snack:** `SNACKS` in `food.ts`, plus a shape in `foodMesh()`.
 - **New quest:** add an entry to `DEFS` in `quests.ts`, then handle its id in `start`, `goal`, `text`, `update` and, if needed, `near`. `stop()` must remove everything it created. Rewards are save fields used up in `Chaos.begin()` or by a trick.
+- **New calisthenics move:** poses come from `onBar`, `onDip` and `onMat` in `gym.ts`, which place the hands on the bar with two-bone arms (`reach`). Add the move's id to `MOVES` and `NAME`; challenges are in `GOALS`. Muscle never helps in exams.
 - **New silly sound:** a method in `audio.ts` built on `curve()` (pitch curve, filter, tremolo). Check its level against the others: peaks between 0.1 and 0.7.
 - **New shop or character:** `poi()` in `world.ts`.
 - **New room:** a new `Kind` and builder method in `interior.ts`, opened with `world.onEnter`.
