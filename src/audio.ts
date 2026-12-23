@@ -30,6 +30,9 @@ class Audio {
   trombone() { [[311, 0.32], [294, 0.32], [277, 0.32], [262, 1.15]].forEach(([f, d], i) => this.curve(i < 3 ? [f * 0.96, f, f, f * 0.97] : Array.from({ length: 30 }, (_, k) => f * (1 + Math.sin(k * 1.35) * 0.035) * (1 - k * 0.003)), d, 'sawtooth', 0.24, i * 0.36, ['lowpass', 1150, 3])); }
   boing(v = 1) { this.curve(Array.from({ length: 40 }, (_, i) => 210 + Math.sin(i * 1.1) * 110 * (1 - i / 40) + i * 3), 0.65, 'triangle', 0.24 * v); }
   slide(v = 1) { this.curve([700, 1500, 1750, 1100, 520, 240], 0.55, 'sine', 0.17 * v, 0, undefined, [7, 0.25]); } bonk(v = 1) { this.curve([950, 420, 330], 0.13, 'triangle', 0.4 * v); this.curve([240, 130], 0.18, 'sine', 0.35 * v); this.hiss(0.05, 1800, 0.25 * v, 1); }
+  cough() { for (const at of [0, 0.24]) { this.curve([230, 330, 170], 0.17, 'sawtooth', 0.3, at, ['bandpass', 700, 1.2]); this.hiss(0.18, 1300, 0.5, 0.7, at); } }
+  /** a phone reading the answer to the whole room */
+  robot() { [196, 220, 196, 262, 247, 196].forEach((f, i) => this.curve([f, f, f * 0.98], 0.13, 'square', 0.12, i * 0.16, ['bandpass', 1100 + (i % 3) * 500, 2])); }
   squeak() { this.curve([780, 1450, 1250, 820], 0.17, 'square', 0.13, 0, ['bandpass', 1500, 1]); this.curve([760, 1380, 1200, 700], 0.22, 'square', 0.13, 0.22, ['bandpass', 1500, 1]); }
   /** a few people laughing, badly */
   laugh(n = 4, v = 1) { for (let k = 0; k < n; k++) { const f = 170 + Math.random() * 230, t0 = Math.random() * 0.25, g = 0.15 + Math.random() * 0.05; for (let i = 0; i < 6; i++) this.curve([f * (1.25 - i * 0.05), f * (1 - i * 0.05)], 0.1, 'sawtooth', 0.19 * v * (1 - i * 0.1), t0 + i * g, ['bandpass', 900 + k * 130, 1.6]); } }

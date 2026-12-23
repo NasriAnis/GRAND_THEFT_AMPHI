@@ -18,7 +18,7 @@ Static site, no backend. Deploy: import the repo on Vercel (settings are in `ver
 
 The campus is shrunk by `K` in `src/campus.ts` (0.6 = 60% of real distances). Change that one number to spread it out or tighten it; the shops near the amphis have fixed positions in `makePois` in `src/world.ts`.
 
-Walk-in rooms live in `src/interior.ts` (faculty, cafeteria, library, CELEC club), food in `src/food.ts` and the club's repair game in `src/circuit.ts`. Doors are placed automatically by `doors()` in `src/campus.ts`.
+Walk-in rooms live in `src/interior.ts` (faculty, cafeteria, library, CELEC club, superette), food in `src/food.ts`, school supplies in `src/shop.ts` and the club's repair game in `src/circuit.ts`. Doors are placed automatically by `doors()` in `src/campus.ts`.
 
 Side quests are in `src/quests.ts`, campus nonsense (noises, dancing, banana peels, loudspeaker) in `src/fun.ts`; exam tricks, random disasters, excuses and the style score are in `src/chaos.ts`.
 

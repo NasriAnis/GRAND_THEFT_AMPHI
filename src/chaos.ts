@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 import { audio } from './audio';
 import { Cat } from './cat';
+import { RideDrone } from './drone';
 import { couscous, drop } from './props';
+import { SUPPLIES } from './shop';
 import type { Exam, Inv, Student } from './exam';
-import { input } from './input';
+import { input, isTouch } from './input';
 import { persist, save } from './save';
 import { $, html, key, ui } from './ui';
 import { angDiff, clamp, pick, rand, shuffle } from './util';
@@ -19,7 +21,21 @@ const EXCUSES: Record<Mood, string[]> = {
 };
 const WIN: Record<Mood, string> = { pity: 'Ya wlidi… sit down. Eat something after this.', flatter: 'Well… finally a student with good taste. Continue.', science: '…That is actually rigorous. I hate it. Continue.', absurd: 'HAHAHA! Get out of my sight. No, sit, sit. Write.' };
 const LOSE = ['I have heard that one eleven times today.', 'My dog lies better than you.', 'Beautiful. Now give it to me.', 'You should have studied theatre, not science.'];
-const LABEL: Record<string, string> = { phone: 'CHADGPT’D', cam: 'PAPARAZZI', paper: 'OLD SCHOOL', left: 'GIRAFFE NECK', right: 'GIRAFFE NECK', front: 'PARROT ON THE SHOULDER', ear: 'VOICES IN MY HEAD', watch: 'JAMES BOND', hand: 'HANDMADE', note: 'POSTAL SERVICE', wc: 'TOILET UNIVERSITY', swap: 'IDENTITY THEFT', ghost: 'DEAR COLLEAGUE', faint: 'OSCAR WINNER', sheep: 'ANIMAL COLLEGE' };
+const LABEL: Record<string, string> = { phone: 'CHADGPT’D', cam: 'PAPARAZZI', paper: 'OLD SCHOOL', left: 'GIRAFFE NECK', right: 'GIRAFFE NECK', front: 'PARROT ON THE SHOULDER', ear: 'VOICES IN MY HEAD', watch: 'JAMES BOND', hand: 'HANDMADE', note: 'POSTAL SERVICE', wc: 'TOILET UNIVERSITY', swap: 'IDENTITY THEFT', ghost: 'DEAR COLLEAGUE', faint: 'OSCAR WINNER', sheep: 'ANIMAL COLLEGE', gomme: 'CLEAN HANDS' };
+/** what each gadget does at the worst moment: [alert, what happens if nobody covers it] */
+const OOPS: Record<string, [string, string][]> = {
+  phone: [['CHADGPT IS READING THE ANSWER OUT LOUD!', '“THE ANSWER IS… B. WOULD YOU LIKE A POEM ABOUT IT?”'], ['A VIDEO STARTED BY ITSELF!', '“SALAM LES AMIS, WELCOME BACK TO MY CHANNEL!”'], ['LOW BATTERY SONG!', '“BIP. BIP. PLEASE CONNECT YOUR CHARGER, KHOUYA.”']],
+  paper: [['THE PAPER IS CRACKLING LIKE A BAG OF CHIPS!', 'It unfolded. It is one metre long. It has COLOURS.'], ['YOUR ANTISÈCHE IS FALLING!', 'It landed on the shoe of the person in front. They waved.']],
+  ear: [['YOUR COUSIN STARTED SINGING!', '“YA RAYAH WIN MSAAAFER… oh, sorry, what was the question?”'], ['YOUR COUSIN IS ORDERING PIZZA!', '“ONE LARGE. NO OLIVES. …Is it question four?”']],
+  watch: [['“TIME TO STAND UP!” SAYS THE WATCH!', '“YOU HAVE BEEN SITTING FOR ONE HOUR. YOUR HEART RATE IS 180.”'], ['THE WATCH FOUND YOUR PHONE. LOUDLY!', '“PLAYING SOUND ON: PHONE OF THE CHEATER.”']],
+  hand: [['YOUR INK IS MELTING!', 'The answer is now on your cheek. And on your neighbour.']],
+  left: [['YOUR NECK MADE A NOISE!', 'CRAAAC. Three people asked if you need a doctor.'], ['YOUR NEIGHBOUR NOTICED AND SCREAMS!', '“WHY ARE YOU BREATHING ON MY SHEET?!”']],
+  right: [['YOUR NECK MADE A NOISE!', 'CRAAAC. Three people asked if you need a doctor.'], ['YOUR STOMACH IS TALKING!', 'It said “mhadjeb”. Very clearly.']],
+  front: [['THE BENCH IS SQUEAKING!', 'IIIIIIIK. The whole row went up and down.'], ['HAIR IN YOUR NOSE! YOU WILL SNEEZE!', 'You sneezed on the major de promo. She has a list now.']],
+};
+type Order = 'board' | 'hands' | 'freeze';
+const ORDERS: Record<Order, [string, string, string]> = { board: ['EVERYBODY LOOK AT THE BOARD!', 'lift your head and look at the board', 'The board is THAT way. It has been there since 1974.'], hands: ['HANDS UP! ALL OF YOU!', 'hold SPACE, no gadgets', 'I see 100 students and 199 hands. WHERE is the last one?!'], freeze: ['NOBODY MOVES!', 'touch nothing at all', 'You MOVED! Even the statue of the entrance moves less!'] };
+const HECKLE = ['Whoever wrote “inchallah” as an answer: half a point.', 'I can hear you thinking. It is the wrong answer.', 'Last year somebody copied their neighbour’s NAME.', 'No, I will not explain the question. I do not understand it either.', 'If you are going to cheat, at least cheat from someone GOOD.', 'Fifteen minutes left. No, I will not say if I am joking.'];
 const LX = 3.11;
 interface Trick { id: string; icon: string; name: string; sub: string; ok: boolean }
 
@@ -32,15 +48,51 @@ export class Chaos {
   /** 0 while this professor is snoring */
   dozing(v: Inv) { return this.nap === v && v.st === 'read' ? 0 : 1; }
   constructor(private e: Exam) {
+    this.spyAt = Math.random() < ({ algo: 0, analyse: 0.6, phys: 1, final: 1 }[e.def.id] ?? 0.5) ? rand(45, 80) : -1;
     e.scene.traverse((o) => { if ((o as THREE.Light).isLight && !(o as THREE.PointLight).isPointLight) this.lamps.push({ l: o as THREE.Light, b: (o as THREE.Light).intensity }); const m = (o as THREE.Mesh).material as THREE.MeshBasicMaterial; if (m?.isMeshBasicMaterial && m.color.getHex() === 0xfdf6e0) this.tubes.push(m); });
     this.phones = new THREE.InstancedMesh(new THREE.BoxGeometry(0.085, 0.16, 0.012), new THREE.MeshBasicMaterial({ color: 0xa9d8ff }), 70); this.phones.visible = false; this.phones.frustumCulled = false; e.scene.add(this.phones);
   }
   /** exam starts: cash in the quest rewards */
   begin() {
     const e = this.e; if (save.extra) { e.left += save.extra; save.extra = 0; this.wait(5, () => ui.sub('', 'Thanks to the strike: +60 seconds!')); } if (save.leak) { shuffle([...e.qs]).slice(0, save.leak).forEach((q) => { q.hint.leak = q.sel = q.ok; }); save.leak = 0; this.wait(6, () => ui.sub('🕵️', 'Omar’s leaked answers are marked on your sheet.')); } this.scan(true);
+    for (const s of SUPPLIES) if (s.id !== 'cahier' && save.sup[s.id] > 0) { this.kit.add(s.id); save.sup[s.id] = 0; } if (this.kit.has('trousse')) this.desk(e.me!.x, e.me!.y + 0.78, e.me!.z - 0.64); if (this.kit.has('gomme')) { const q = pick(e.qs); q.hint.gomme = q.sel = q.ok; this.wait(7, () => ui.sub('🧽', `The eraser says: question ${e.qs.indexOf(q) + 1} is ${'ABCD'[q.ok]}.`, 4)); } if (this.kit.has('lunettes')) this.wait(9, () => ui.sub(e.def.profs[0].name, 'This student never blinks. Admirable.', 3.5));
     if (save.foil) { save.foil = 0; this.calmer = 0.7; this.wait(8, () => ui.sub(e.def.profs[0].name, 'Why are you wearing a… never mind. I do not want to know.', 4)); } if (save.bus) { save.bus = 0; this.wait(4, () => ui.sub('You', 'I survived the COUS. This exam cannot hurt me.', 3.5)); }
     if (save.late) { save.late = 0; this.late = 25; for (const v of e.invs) { v.vis = 0; e.crowd.hide(v.slot); } ui.big('NO PROFESSOR?!', 'Somebody moved the car. You have 25 seconds.', false, 3); this.wait(3, () => ui.sub('The whole amphi', 'Where is the professor? …QUICK, QUICK, QUICK!', 4)); } persist();
   }
+  // ---------- school supplies ----------
+  kit = new Set<string>(); private wall: THREE.Group | null = null;
+  /** the pencil case follows you if you are moved */
+  desk(x: number, y: number, z: number) { if (!this.kit.has('trousse')) return; if (!this.wall) { const g = (this.wall = new THREE.Group()), m = (c: number) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8 }), a = new THREE.Mesh(new THREE.CapsuleGeometry(0.065, 0.42, 6, 14).rotateZ(Math.PI / 2), m(0x7a3fb0)), z1 = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.008, 0.012), m(0xf2d22c)); a.position.y = 0.065; z1.position.y = 0.131; g.add(a, z1); for (let i = 0; i < 7; i++) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.13, 6), m([0xe0442e, 0x2a6fd4, 0x3fae5a, 0xf2b22c][i % 4])); p.position.set(-0.18 + i * 0.06, 0.16, 0); p.rotation.z = Math.sin(i * 5) * 0.25; g.add(p); } g.scale.setScalar(0.85); this.e.scene.add(g); } this.wall.position.set(x, y, z); }
+  // ---------- gadgets that betray you ----------
+  oops: { t: number; max: number; line: string; tool: string } | null = null; private tempted = 6;
+  /** called while a tool is working. every few seconds of cheating, something goes wrong */
+  tempt(t: string, dt: number) { if (this.oops || this.order || this.blind || !OOPS[t] || (this.tempted -= dt) > 0) return; const D = this.e.def.diff, max = D > 1.6 ? 1.05 : D > 1.4 ? 1.2 : D > 1 ? 1.35 : 1.6, [a, line] = pick(OOPS[t]); this.tempted = rand(7, 13) / D; this.oops = { t: max, max, line, tool: t }; this.alarm(a, isTouch ? 'Tap COUGH! to cover it' : `${key('Space')} COUGH to cover it!`); if (t === 'phone') audio.robot(); else if (t === 'ear') audio.youyou(0.6); else if (t === 'watch') audio.alert(); else if (t === 'paper' || t === 'hand') audio.paper(); else audio.squeak(); }
+  private alarm(a: string, b: string) { if (a) $('#help').classList.remove('on'); const x = $('#xal'); if (x) x.innerHTML = a ? `<b>${a}</b><span>${b}</span><u></u>` : ''; }
+  private bar(k: number) { const u = $('#xal u'); if (u) u.style.width = `${clamp(k) * 100}%`; }
+  private betray(dt: number) {
+    const o = this.oops!, e = this.e; o.t -= dt; this.bar(o.t / o.max); if (input.hit('Space')) { this.oops = null; this.alarm('', ''); audio.cough(); for (const v of e.invs) v.sus += 5 * v.vis; this.coughs++; this.pts(70 + this.coughs * 10, pick(['VERY SICK STUDENT', 'OSCAR FOR BEST COUGH', 'WHAT PHONE?']), `cough ${this.coughs}`); if (this.coughs === 3) { this.awards.add('Chronic bronchitis'); ui.sub(e.def.profs[0].name, 'Is there a hospital in this row?', 3); } return; }
+    if (o.t <= 0) { this.oops = null; this.alarm('', ''); const D = e.def.diff; ui.sub('Everyone hears', o.line, 4.5); audio.laugh(9, 1.2); if (o.tool === 'ear') audio.youyou(); if (o.tool === 'phone' || o.tool === 'watch') audio.robot(); for (const v of e.invs) if (this.dozing(v)) v.sus += 40 * Math.min(D, 1.5) * (0.7 + v.vis * 0.6); e.shake = 0.8; this.combo = 0; this.awards.add('Public embarrassment'); }
+  }
+  private coughs = 0;
+  // ---------- surprise orders ----------
+  order: Order | null = null; private ot = 0; private oy = 0;
+  private obey(dt: number) {
+    const e = this.e, o = this.order!, P = e.def.profs[0].name; this.ot += dt; const grace = 1.9 / Math.max(1, e.def.diff * 0.9), end = grace + 1.7; this.bar(1 - this.ot / end); let ok = true; if (this.ot > grace) { if (o === 'board') ok = e.pitch > -0.22 && Math.abs(e.yaw) < 0.75 && e.raise < 0.2; if (o === 'hands') ok = e.pretend && e.raise < 0.1; if (o === 'freeze') ok = e.raise < 0.1 && Math.hypot(input.mx, input.my) < 5 && !input.down('Mouse0', 'Mouse2', 'KeyA', 'KeyD', 'KeyW', 'KeyS', 'KeyC', 'KeyV', 'KeyX', 'KeyF', 'Space'); }
+    if (!ok) { this.order = null; this.alarm('', ''); audio.bad(); ui.sub(P, ORDERS[o][2], 4); e.shake = 0.6; for (const v of e.invs) if (this.dozing(v)) v.sus += 42 * Math.min(e.def.diff, 1.4); return; } if (this.ot >= end) { this.order = null; this.alarm('', ''); audio.ok(); for (const v of e.invs) v.sus *= 0.6; this.pts(110, 'MODEL STUDENT'); if (++this.oy === 2) this.awards.add('Teacher’s pet'); ui.sub(P, pick(['…Good. I just like doing that.', 'Perfect. As you were.', 'I read about this in a book on dictators. Continue.']), 3); }
+  }
+  // ---------- surveillance drone ----------
+  private spy: { d: RideDrone; l: THREE.Mesh; t: number; x: number; z: number; fall: number; vy: number } | null = null; private spyAt: number;
+  private launch() { const e = this.e, d = new RideDrone(0xc0220e); d.g.scale.setScalar(0.42); const l = new THREE.Mesh(new THREE.ConeGeometry(1.15, 1, 28, 1, true), new THREE.MeshBasicMaterial({ color: 0xff5a3c, transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false })); e.scene.add(d.g, l); this.spy = { d, l, t: 0, x: 0, z: 2, fall: 0, vy: 0 }; audio.alert(); ui.big('SURVEILLANCE DRONE', `Hide when the red light is on you. ${key('KeyG')} throw a paper ball at it.`, true, 3.2); this.wait(1.5, () => ui.sub(e.def.profs[0].name, 'The faculty bought it with your library budget. Smile!', 4)); }
+  private patrol(dt: number) {
+    const e = this.e, s = this.spy!, me = e.me!; s.t += dt; if (s.fall) { s.fall += dt; s.vy -= 9.8 * dt; const g = s.d.g; g.position.y += s.vy * dt; g.rotation.x += dt * 7; g.rotation.z += dt * 5; if (g.position.y < 0.4 + clamp((g.position.z - 4.7) / 1.2, 0, 10) * 0.34 + 0.4) { audio.bonk(); audio.hit(0.8); this.recall(); } return; }
+    // it sweeps the rows, and comes back to you more often than is fair
+    const out = s.t > 24, k = Math.sin(s.t * 0.42), tx = out ? -11 : k > 0.35 ? me.x + Math.sin(s.t * 1.7) * 1.7 : Math.sin(s.t * 0.75) * 6, tz = out ? 2 : k > 0.35 ? me.z + Math.cos(s.t * 1.3) * 1.4 : 10.5 + Math.cos(s.t * 0.53) * 5, d = Math.hypot(tx - s.x, tz - s.z) || 1, v = Math.min(3.3, d * 1.8); s.x += ((tx - s.x) / d) * v * dt; s.z += ((tz - s.z) / d) * v * dt; const fy = clamp((s.z - 4.7) / 1.2, 0, 10) * 0.34, y = Math.min(4.5, fy + 2.75) + Math.sin(s.t * 3) * 0.05; s.d.move(s.x, y, s.z, Math.atan2(tx - s.x, tz - s.z), v * 0.05, dt); const h = y - fy - 0.6; s.l.scale.set(1, h, 1); s.l.position.set(s.x, fy + 0.6 + h / 2, s.z); if (e.frame % 24 === 0) audio.tone(150, 0.42, 'sawtooth', clamp(0.035 - Math.hypot(s.x - me.x, s.z - me.z) * 0.004, 0.004, 0.035), 158);
+    const on = Math.hypot(s.x - me.x, s.z - (me.z - 0.3)) < 1.2; (s.l.material as THREE.MeshBasicMaterial).opacity = on ? 0.34 : 0.2; if (on && !this.blind && (e.raise > 0.15 || this.ghost > 0)) { const b = e.invs[0]; b.sus += 85 * e.def.diff * dt; if (e.frame % 12 === 0) audio.tone(1500, 0.06, 'square', 0.08); if (b.sus >= 100) { ui.sub('Drone', 'BIP. CHEATER. BIP. SAY CHEESE.', 3); e.strike(b); } } if (out && s.x < -9.5) this.recall();
+  }
+  private recall() { if (!this.spy) return; drop(this.spy.d.g); drop(this.spy.l); this.spy = null; }
+  /** a paper ball at p: did it take the drone down? */
+  hit(p: THREE.Vector3): boolean { const s = this.spy; if (!s || s.fall || s.d.g.position.distanceTo(p) > 0.85) return false; s.fall = 0.01; s.vy = 1.5; s.l.visible = false; audio.slide(); audio.crowd(1.4); audio.laugh(7); this.pts(300, 'ANTI-AIRCRAFT STUDENT'); this.awards.add('Drone hunter'); ui.sub('Zaki, outside', 'MY DRONE!! …Wait. Nice shot!', 4); return true; }
+  private talkT = 22;
   private wait(t: number, f: () => void) { this.after.push({ t, f }); }
   /** nobody can catch anybody at the moment */
   get blind() { return this.late > 0 || this.faint > 0 || this.sneeze > 0 || this.disco > 0 || this.gas > 0; }
@@ -55,7 +107,7 @@ export class Chaos {
     const got = new Map<string, number>(); this.e.qs.forEach((q, i) => { for (const k in q.hint) if ((q.hint[k] ?? -1) >= 0 && !this.seen.has(i + k)) { this.seen.add(i + k); got.set(k, (got.get(k) || 0) + 1); } }); if (quiet) return;
     for (const [k, n] of got) { this.combo = k === this.last ? Math.max(1, this.combo - 1) : Math.min(6, this.combo + 1); this.last = k; this.best = Math.max(this.best, this.combo); const hot = Math.max(...this.e.invs.map((v) => v.vis)) > 0.3, dk = this.dark > 0; if (dk) this.awards.add('Friend of Sonelgaz'); if (hot) this.awards.add('Nerves of steel'); this.pts((60 + n * 40) * this.combo * (hot ? 2 : 1), hot ? 'UNDER THEIR NOSE' : dk ? 'NIGHT SHIFT' : LABEL[k] || 'SMOOTH', this.combo > 1 ? `variety ×${this.combo}` : ''); }
   }
-  caught() { this.combo = 0; this.last = ''; this.pts(-150, 'EMBARRASSING'); }
+  caught() { this.oops = this.order = null; this.alarm('', ''); this.combo = 0; this.last = ''; this.pts(-150, 'EMBARRASSING'); }
   title() { const s = this.style; return s < 300 ? 'Suspiciously honest' : s < 900 ? 'Apprentice fahlawi' : s < 1800 ? 'Certified fahlawi' : s < 3200 ? 'Doctor of Applied Cheating' : 'Grand Master of Bab Ezzouar'; }
   // ---------- excuses ----------
   async showdown(v: Inv, what: string): Promise<boolean> {
@@ -66,10 +118,10 @@ export class Chaos {
   list(): Trick[] { const u = (k: string) => this.used.has(k), e = this.e, far = !e.invs.some((v) => ['check', 'come'].includes(v.st) || v.then === 'check'); return [
     { id: 'sneeze', icon: '🤧', name: 'Nuclear sneeze', sub: 'nobody looks for 4 seconds', ok: !u('sneeze') }, { id: 'call', icon: '📞', name: 'Call someone else’s phone', sub: 'costs 1 phone request', ok: !u('call') && e.queries > 0 && !e.lost.has('phone') }, { id: 'faint', icon: '😵', name: 'Faint dramatically', sub: 'neighbours whisper answers, −12 s', ok: !u('faint') && e.left > 30 },
     { id: 'cat', icon: '🐈', name: 'Release Minouche', sub: save.cat ? 'in your bag. It is moving' : 'quest: Khalti Zohra', ok: save.cat > 0 && !this.cat }, { id: 'mous', icon: '🥸', name: 'Wear the moustache', sub: save.mous ? 'walk around as a professor' : 'quest: Sofiane', ok: save.mous > 0 && far && this.dark <= 0 },
-    ...([['plate', '🍲', 'Open the couscous', 'professors eat for 11 seconds', save.plate, far && !this.eat], ['disco', '🪩', 'Play raï, full volume', 'everybody dances for 8 seconds', save.disco, far], ['sheep', '🐑', 'Ask Einstein', 'the sheep knows this answer', save.sheep, true], ['prout', '💨', 'Cushion on the chair', 'the professor needs some air', save.prout, far]] as [string, string, string, string, number, boolean][]).filter((q) => q[4] || u(q[0])).map(([id, icon, name, sub, n, ok]) => ({ id, icon, name, sub, ok: n > 0 && ok && !u(id) }))]; }
+    ...([['plate', '🍲', 'Open the couscous', 'professors eat for 11 seconds', save.plate, far && !this.eat], ['disco', '🪩', 'Play raï, full volume', 'everybody dances for 8 seconds', save.disco, far], ['sheep', '🐑', 'Ask Einstein', 'the sheep knows this answer', save.sheep, true], ['prout', '💨', 'Cushion on the chair', 'the professor needs some air', save.prout, far], ['blanco', '🧴', 'Blanco on the report', 'erases one warning', this.kit.has('blanco') ? 1 : 0, far && e.strikes > 0]] as [string, string, string, string, number, boolean][]).filter((q) => q[4] || u(q[0])).map(([id, icon, name, sub, n, ok]) => ({ id, icon, name, sub, ok: n > 0 && ok && !u(id) }))].filter((t, _, l) => l.length < 10 || t.ok || !['cat', 'mous'].includes(t.id)).slice(0, 9); }
   use(id: string) {
     const t = this.list().find((k) => k.id === id); this.open = false; this.menu(); if (!t?.ok) { audio.bad(); return; } this.used.add(id); const e = this.e;
-    if (['plate', 'disco', 'sheep', 'prout'].includes(id)) this.extra(id);
+    if (['plate', 'disco', 'sheep', 'prout', 'blanco'].includes(id)) this.extra(id);
     if (id === 'sneeze') { this.sneeze = 4; e.shake = 1.6; audio.sneeze(); this.wait(0.8, () => { audio.crowd(0.5); ui.sub('The whole amphi', 'SAHA!!', 2.4); }); this.wait(4, () => ui.sub(e.def.profs[0].name, pick(['…I felt that from here.', 'Cover your mouth! There are 100 victims in this room!']))); this.pts(80, 'BIOLOGICAL WEAPON'); }
     if (id === 'call') { e.queries--; const o = e.studs.filter((s) => s.seat && !s.gone && s.name !== 'Amina' && Math.hypot(s.seat.x - e.me!.x, s.seat.z - e.me!.z) > 4), s = pick(o.length ? o : e.studs.filter((k) => k.seat)); if (!s?.seat) return; this.ring = 9; this.rt = 0; s.panic = 9; const at = s.seat; for (const v of e.invs) { v.focus = [at.x, at.z]; e.route(v, at.r === 0 ? at.x : at.x < 0 ? -LX : LX, at.r === 0 ? 4 : at.z, 'busy'); v.t = 6; v.sus *= 0.5; } this.wait(1, () => ui.sub(e.def.profs[0].name, 'WHOSE PHONE IS THAT?!')); this.wait(5, () => ui.sub(s.name, pick(['It is an unknown number, I swear on my average!', 'Monsieur, it is my mother! She wants bread!', 'I don’t even HAVE this ringtone!']), 4)); this.pts(120, 'WRONG NUMBER'); }
     if (id === 'faint') { this.faint = 6.5; this.helped = false; audio.hit(0.9); for (const v of e.invs) v.sus = 0; e.toMe(e.invs[0], 'busy'); e.invs[0].t = 3; ui.sub('Someone', 'YA LATIF! They fainted!', 2); this.wait(2.2, () => ui.sub(e.def.profs[0].name, 'Water! Sugar! Somebody open a window!', 2.2)); this.awards.add('Best actor'); }
@@ -79,20 +131,23 @@ export class Chaos {
   /** the quest rewards that nobody has a rule against */
   private extra(id: string) {
     const e = this.e, P = e.invs[0]; if (id === 'plate') { save.plate = 0; this.eat = 11.5; const g = (this.plate = couscous()); g.position.set(4.1, 0.83, 2.3); e.scene.add(g); e.invs.forEach((v, i) => { v.sus *= 0.4; v.focus = [4.1, 2.3]; e.route(v, i ? 4.6 : 3.1, i ? 1.5 : 2.7, 'busy'); v.t = 9; }); ui.sub(P.d.name, pick(['What is that smell? …Is that… with CHICKPEAS?', 'Who brought— Is that lamb?! Nobody move. I must inspect this.']), 4); this.wait(4.5, () => { audio.munch(); ui.sub(P.d.name, 'Mmmh. Your mother is a scientist.', 3.5); }); this.wait(7, () => audio.munch()); this.wait(9.5, () => { audio.burp(); ui.sub(P.d.name, 'Hamdoullah. …WHY are you all smiling?', 3.5); }); this.awards.add('Chef'); this.pts(150, 'CULINARY CORRUPTION'); }
+    if (id === 'blanco') { e.strikes = Math.max(0, e.strikes - 1); this.kit.delete('blanco'); audio.paper(); audio.ok(); this.pts(160, 'NOTHING HAPPENED'); this.wait(1.5, () => ui.sub(P.d.name, 'I am sure I wrote something here… Why is my report wet?', 4)); this.awards.add('Forger'); }
     if (id === 'disco') { save.disco = 0; this.disco = 8; this.drum = 0; e.raise = 0; audio.radio(1); audio.youyou(); ui.big('YA RAYAH!', 'Everybody is dancing. Even the wall.', false, 2.2); this.wait(3, () => ui.sub(P.d.name, 'This is completely unacceptable! …Turn it UP!', 3)); this.wait(6, () => audio.youyou(0.8)); this.awards.add('Wedding DJ'); this.pts(200, 'RAÏ AGAINST THE MACHINE'); }
     if (id === 'sheep') { save.sheep = 0; const q = e.qs[e.qi]; for (let i = 0; i <= q.ok; i++) audio.baa(0.9, i * 0.62, 0.5); q.hint.sheep = q.sel = q.ok; ui.sub('Einstein', `${'Baaa. '.repeat(q.ok + 1)}(That is ${'ABCD'[q.ok]}.)`, 5); for (const v of e.invs) v.sus += 14 * v.vis; this.wait(3, () => ui.sub(P.d.name, 'Whose… is that a SHEEP?! Is it even registered?', 3.5)); this.awards.add('Shepherd'); }
     if (id === 'prout') { save.prout = 0; this.gas = 5; audio.fart(1.3); this.wait(0.7, () => audio.fart(1.1)); this.wait(1.3, () => { audio.laugh(9, 1.2); ui.sub('The whole amphi', 'BAHAHAHAHA!', 2.5); }); for (const v of e.invs) v.sus = 0; P.focus = [-9, 1.6]; e.route(P, -7.2, 2.2, 'busy'); P.t = 9; this.wait(3.2, () => ui.sub(P.d.name, pick(['That was the CHAIR! I am going to… check the corridor.', 'It is an old building. It makes… noises.']), 4)); this.awards.add('Chemist'); this.pts(180, 'GAS LEAK'); }
     persist();
   }
+  private lastOrder = '';
   private release() { this.cat = new Cat(); this.catT = 13; this.cx = -7.8; this.cz = 2.4; this.e.scene.add(this.cat.g); audio.meow(); this.wait(0.8, () => ui.sub(this.e.def.profs[0].name, pick(['Minouche?! Who let you in, my beauty?', 'A cat! …Pss pss pss. The exam can wait.', 'Finally, an intelligent student.']), 4)); }
   // ---------- random disasters ----------
   event(): boolean {
-    const e = this.e, l = ['dark', 'cat', 'wed', 'prof', 'gas', 'nap'].filter((k) => !this.happened.has(k) && !(k === 'cat' && this.cat)); if (!l.length || this.ghost > 0 || this.late > 0 || this.faint > 0 || this.disco > 0 || this.eat > 0 || e.left < 25 || e.invs.some((v) => v.st === 'check' || v.then === 'check')) return false; const k = pick(l); this.happened.add(k); this.run(k); return true;
+    const e = this.e, l = ['dark', 'cat', 'wed', 'prof', 'gas', 'nap', 'order', 'order2', 'order3'].filter((k) => !this.happened.has(k) && !(k === 'cat' && this.cat)); if (!l.length || this.ghost > 0 || this.late > 0 || this.faint > 0 || this.disco > 0 || this.eat > 0 || this.oops || this.order || e.left < 25 || e.invs.some((v) => v.st === 'check' || v.then === 'check')) return false; const k = pick(l); this.happened.add(k); this.run(k); return true;
   }
   run(k: string) {
     const e = this.e, P = e.invs[0];
     if (k === 'dark') { this.dark = 10; audio.hit(0.6); audio.tone(120, 0.8, 'sawtooth', 0.15, 30); ui.big('DÉLESTAGE', 'Power cut! Screens glow in the dark, paper does not.', false, 2.6); audio.crowd(1); const M = new THREE.Matrix4(); let n = 0; for (const s of e.studs) if (s.seat && !s.gone && n < 70 && Math.random() < 0.75) this.phones.setMatrixAt(n++, M.makeRotationY(rand(-0.4, 0.4)).setPosition(s.seat.x + pick([-0.27, 0.27]), s.seat.y + rand(0.98, 1.12), s.seat.z - 0.24)); this.phones.count = n; this.phones.instanceMatrix.needsUpdate = true; this.phones.visible = true; this.wait(2.8, () => ui.sub(P.d.name, 'NOBODY MOVES! I can hear you cheating!', 3)); }
     if (k === 'cat') this.release();
+    if (k.startsWith('order')) { const o = pick(Object.keys(ORDERS).filter((q) => q !== this.lastOrder)) as Order; this.lastOrder = o; this.order = o; this.ot = 0; audio.shush(); audio.alert(); this.alarm(ORDERS[o][0], o === 'hands' ? (isTouch ? 'hold the HANDS UP button, no gadgets' : `hold ${key('Space')}, no gadgets`) : ORDERS[o][1]); ui.sub(P.d.name, ORDERS[o][0], 2.5); }
     if (k === 'gas') { const o = e.studs.filter((s) => s.seat && !s.gone && Math.hypot(s.seat.x - e.me!.x, s.seat.z - e.me!.z) > 3), s = pick(o); if (!s?.seat) return; audio.fart(1.2); s.panic = 8; const a = s.seat; this.wait(0.9, () => audio.laugh(8)); for (const v of e.invs) { v.focus = [a.x, a.z]; v.path = []; v.st = 'look'; v.t = 6; } this.wait(1.4, () => ui.sub(P.d.name, 'WHO?! …That is worth minus two points!', 3)); this.wait(4.4, () => ui.sub(s.name, pick(['It was my stomach, monsieur. It has not revised either.', 'I plead the lentils.', 'It was Einstein. The sheep.']), 3)); }
     if (k === 'nap') { this.nap = P; this.zz = 0.5; this.slept = false; P.focus = null; P.sus *= 0.4; P.warned = 14; e.route(P, 4.6, 1.55, 'read'); P.t = 11; ui.sub(P.d.name, 'I will just… close my eyes… to think…', 3.5); }
     if (k === 'wed') { this.wed = 8; ui.sub('Outside', '♪ A wedding convoy! Forty cars! All horns! ♪', 4); for (const v of e.invs) { v.focus = [9, v.z]; v.path = []; v.st = 'look'; v.t = 7.5; } this.wait(4, () => ui.sub(P.d.name, pick(['Mabrouk! …Is that a Mercedes?', 'Who gets married during EXAMS?!']), 3.5)); }
@@ -102,6 +157,7 @@ export class Chaos {
   update(dt: number) {
     const e = this.e; for (let i = this.after.length - 1; i >= 0; i--) if ((this.after[i].t -= dt) < 0) this.after.splice(i, 1)[0].f(); this.scan(); this.sneeze = Math.max(0, this.sneeze - dt); if (this.sneeze > 0) for (const v of e.invs) v.hy = Math.sin(this.sneeze * 9) * 0.25;
     if (this.late > 0) { this.late -= dt; if (this.late <= 0) { this.late = 0; e.invs.forEach((v, i) => { v.x = -7.6; v.z = 1.6 + i * 0.8; v.sus = 0; v.focus = null; e.route(v, i ? 2 : -1, 2.8, 'scan'); v.t = 3; }); audio.hit(0.7); ui.sub(e.def.profs[0].name, 'MY CAR! Who touched my CAR?! …Heads DOWN, all of you!', 5); } }
+    if (this.oops) this.betray(dt); if (this.order) this.obey(dt); if (this.spyAt > 0 && !this.spy && this.late <= 0 && this.ghost <= 0 && (this.spyAt -= dt) <= 0) this.launch(); if (this.spy) this.patrol(dt); if ((this.talkT -= dt) < 0) { this.talkT = rand(28, 45); if (!this.blind && !this.order && !this.oops && this.dark <= 0 && !this.nap) ui.sub(e.def.profs[0].name, pick(HECKLE), 4); }
     if (this.gas > 0) this.gas -= dt; if (this.eat > 0) { this.eat -= dt; if (this.eat <= 0 && this.plate) { drop(this.plate); this.plate = null; } } if (this.disco > 0) { this.disco -= dt; if ((this.drum -= dt) < 0) { this.drum = 0.2885; audio.drum(this.tap++); } if (this.disco <= 0) { audio.radio(0); audio.slide(); ui.sub(e.def.profs[0].name, 'This NEVER happened. Sit. Write. My back…', 4); } }
     if (this.nap) { if (this.nap.st === 'read') { this.slept = true; if ((this.zz -= dt) < 0) { this.zz = 2.6; audio.snore(); if (Math.random() < 0.5) ui.sub(this.nap.d.name, pick(['Zzzz… integrate by parts… zzz…', 'Zzz… no, yemma, five more minutes… zzz…', 'Zzzz… zero… everybody zero… zzz…']), 2.4); } } else if (this.nap.st !== 'walk') { const n = this.nap.d.name; this.nap = null; if (this.slept) audio.hiccup(); if (this.slept) ui.sub(n, 'I was NOT asleep! I was listening with my eyes!', 3.5); } }
     if (this.ring > 0) { this.ring -= dt; if ((this.rt -= dt) < 0) { this.rt = 2.3; audio.ringtone(); } }
@@ -125,7 +181,7 @@ export class Chaos {
   /** back to being a student */
   sit() { this.ghost = 0; document.body.classList.remove('mou'); this.e.vm.visible = true; this.e.yaw = 0; this.e.pitch = -0.5; ui.prompt(''); }
   menu() { html('#xtrick', this.open ? `<div class="trk${this.list().length > 6 ? ' tight' : ''}"><h3>Tricks</h3>${this.list().map((t, i) => `<div data-a="k:${i}" class="${t.ok ? '' : 'off'}">${key('Digit' + (i + 1))} ${t.icon} ${t.name}<small>${this.used.has(t.id) && !t.ok ? 'used' : t.sub}</small></div>`).join('')}</div>` : ''); }
-  end() { if (this.disco > 0) audio.radio(0); this.disco = 0; if (this.plate) drop(this.plate); this.plate = null; document.body.classList.remove('mou'); this.after = []; this.cat?.dispose(); this.cat = null; this.phones.dispose(); }
+  end() { this.oops = this.order = null; this.alarm('', ''); this.recall(); if (this.disco > 0) audio.radio(0); this.disco = 0; if (this.plate) drop(this.plate); this.plate = null; document.body.classList.remove('mou'); this.after = []; this.cat?.dispose(); this.cat = null; this.phones.dispose(); }
   /** a certificate worth framing. returns a PNG data URL */
   diploma(note: number, module: string): string {
     const v = document.createElement('canvas'); v.width = 1200; v.height = 800; const c = v.getContext('2d')!; c.fillStyle = '#f7f0dc'; c.fillRect(0, 0, 1200, 800); c.strokeStyle = '#1d4f8c'; c.lineWidth = 18; c.strokeRect(28, 28, 1144, 744); c.strokeStyle = '#f2b22c'; c.lineWidth = 5; c.strokeRect(50, 50, 1100, 700); c.textAlign = 'center'; const T = (s: string, y: number, f: string, col = '#14110d') => { c.font = f; c.fillStyle = col; c.fillText(s, 600, y, 1040); };

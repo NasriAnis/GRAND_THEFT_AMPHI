@@ -43,7 +43,8 @@ Vite, TypeScript (strict), three.js. No UI framework: the HUD is HTML strings an
 | `src/exam.ts` | Amphi, seats, students, professors' vision, cheating tools, results |
 | `src/chaos.ts` | Exam tricks, random disasters, excuses, style score, diploma |
 | `src/questions.ts` | Exams, professors, difficulty, question bank |
-| `src/interior.ts` | Walk-in rooms: faculty, cafeteria, library, CELEC club; theft and witnesses |
+| `src/interior.ts` | Walk-in rooms: faculty, cafeteria, library, CELEC club, superette; theft and witnesses |
+| `src/shop.ts` | Superette Les 200: school supplies, kridi (credit), the counter menus |
 | `src/arduino.ts`, `src/drone.ts` | Zaki's five wiring lessons; the drones Zaki and the player ride |
 | `src/food.ts`, `src/circuit.ts` | Food menu and bag; CELEC repair mini-game |
 | `src/crowd.ts`, `src/cat.ts` | Instanced humans, looks and poses; cats |
@@ -69,7 +70,7 @@ Vite, TypeScript (strict), three.js. No UI framework: the HUD is HTML strings an
 ## Keys
 
 - **Campus:** WASD move, Shift run, Space jump, E use, F vehicle, left click or Q push, C camera (X selfie), V eat, M map and taxi, J quests, H silly noise, T dance, G drone (once earned). Flying: Space up, Q down, Shift faster, G land. In a vehicle: Space brake, R radio, H horn.
-- **Exam:** 1–9 tool, hold left click or C to cheat, right click or V to glance, Space look innocent, A/D question, W/S option, F write, E tricks, G paper ball, H ask, X swap sheets, T toilet, B denounce, R robot, P hand in.
+- **Exam:** 1–9 tool, hold left click or C to cheat, right click or V to glance, Space look innocent (tap: cough), A/D question, W/S option, F write, E tricks, G paper ball, H ask, X swap sheets, T toilet, B denounce, R robot, P hand in.
 
 Check both lists before you bind a new key.
 
@@ -78,12 +79,14 @@ Check both lists before you bind a new key.
 - Each professor has `vis` (how well they see you: distance, students in the way, where they look) and `sus` (0 to 100). At 100, `strike()` runs. `chaos.veil()` scales `vis` during tricks and power cuts.
 - `strike()` first offers an excuse (`chaos.showdown`, two per exam, none left after one works), then `punish()`. Algo and Analyse allow 3 strikes, Physique and the Rattrapage 2.
 - Answers live in `q.hint[source]`; −1 means "looked, found nothing". Any new source needs an icon in `EXTRA` (`exam.ts`) and a label in `LABEL` (`chaos.ts`). The style score picks it up by itself.
+- Things that keep cheating hard, all in `chaos.ts`: gadgets betray you (`OOPS`, `tempt()`, cough with Space in time), surprise orders (`ORDERS`, `obey()`), and the surveillance drone (`launch()`, `patrol()`, shot down with a paper ball). In `exam.ts`, `heat` makes a tool louder each time it is used, so players must vary.
 - Professors fall for one kind of excuse and hate another: see `LIKE` and `HATE` in `chaos.ts`, indexed by the professor's `look`.
 - In `questions.ts` the **first option is always the right one**; options are shuffled at runtime.
 
 ## Recipes
 
 - **New trick:** add it to `list()` and `use()` in `chaos.ts`. **New disaster:** `event()` and `run()`.
+- **New school supply:** an entry in `SUPPLIES` in `shop.ts`; `Chaos.begin()` moves it from `save.sup` to `chaos.kit`, then test `kit.has(id)` where it matters. **New snack:** `SNACKS` in `food.ts`, plus a shape in `foodMesh()`.
 - **New quest:** add an entry to `DEFS` in `quests.ts`, then handle its id in `start`, `goal`, `text`, `update` and, if needed, `near`. `stop()` must remove everything it created. Rewards are save fields used up in `Chaos.begin()` or by a trick.
 - **New silly sound:** a method in `audio.ts` built on `curve()` (pitch curve, filter, tremolo). Check its level against the others: peaks between 0.1 and 0.7.
 - **New shop or character:** `poi()` in `world.ts`.
