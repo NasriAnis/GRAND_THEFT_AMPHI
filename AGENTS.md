@@ -49,7 +49,9 @@ Vite, TypeScript (strict), three.js. No UI framework: the HUD is HTML strings an
 | `src/food.ts`, `src/circuit.ts` | Food menu and bag; CELEC repair mini-game |
 | `src/gym.ts` | Calisthenics park between Chemistry and Biology: moves, body poses, Coach Kamel's challenges, muscle levels |
 | `src/crowd.ts`, `src/cat.ts` | Instanced humans, looks and poses; cats |
-| `src/vehicles.ts` | Vehicle models and driving |
+| `src/vehicles.ts` | Simple vehicle models, all driving physics (`drive`), the instanced fleet |
+| `src/cars.ts` | The realistic cars (Golf 8 R, 208, Cupra Leon and Formentor, Huracán, Aventador): shape curves, painted surface, wheels |
+| `src/drift.ts` | Tyre smoke, skid marks, drift score and pay, speedometer |
 | `src/audio.ts`, `src/textures.ts` | All sound and all textures |
 | `src/input.ts`, `src/ui.ts` | Keyboard, mouse, touch; subtitles, prompts, choice panel |
 | `src/save.ts`, `src/util.ts` | localStorage save; maths and random helpers |
@@ -70,7 +72,7 @@ Vite, TypeScript (strict), three.js. No UI framework: the HUD is HTML strings an
 
 ## Keys
 
-- **Campus:** WASD move, Shift run, Space jump, E use, F vehicle, left click or Q push, C camera (X selfie), V eat, M map and taxi, J quests, H silly noise, T dance, G drone (once earned). Flying: Space up, Q down, Shift faster, G land. In a vehicle: Space brake, R radio, H horn.
+- **Campus:** WASD move, Shift run, Space jump, E use, F vehicle, left click or Q push, C camera (X selfie), V eat, M map and taxi, J quests, H silly noise, T dance, G drone (once earned). Flying: Space up, Q down, Shift faster, G land. In a vehicle: Space handbrake and drift, R radio, H horn.
 - **Calisthenics:** E grab or let go, Space hold for a rep (and to time a big move), W big move, left click or Q hold a figure, A/D balance, S back under the bar.
 - **Exam:** 1–9 tool, hold left click or C to cheat, right click or V to glance, Space look innocent (tap: cough), A/D question, W/S option, F write, E tricks, G paper ball, H ask, X swap sheets, T toilet, B denounce, R robot, P hand in.
 
@@ -93,6 +95,7 @@ Check both lists before you bind a new key.
 - **New calisthenics move:** poses come from `onBar`, `onDip` and `onMat` in `gym.ts`, which place the hands on the bar with two-bone arms (`reach`). Add the move's id to `MOVES` and `NAME`; challenges are in `GOALS`. Muscle never helps in exams.
 - **New silly sound:** a method in `audio.ts` built on `curve()` (pitch curve, filter, tremolo). Check its level against the others: peaks between 0.1 and 0.7.
 - **New shop or character:** `poi()` in `world.ts`.
+- **New realistic car:** an entry in `CARS` in `cars.ts` (curves in metres, distance measured from the nose, plus `draw` for lights and grilles), then its type in `SPEC` and `PAINT` in `vehicles.ts`. `loose` is how long it slides, `eng` which engine sound it gets. `meet()` in `world.ts` parks one of each near the spawn.
 - **New room:** a new `Kind` and builder method in `interior.ts`, opened with `world.onEnter`.
 - **New Arduino lesson:** an entry in `LESSONS` in `arduino.ts`. Keep the electronics correct: people learn from it. `check()` gets a function that says whether two pins are connected; the first code option is the right one. The last lesson gives the drone.
 - **New exam:** an entry in `EXAMS`. Also add its id to the per-exam tables in `hard()` and `start()` in `exam.ts`.
