@@ -20,7 +20,7 @@ The campus is shrunk by `K` in `src/campus.ts` (0.6 = 60% of real distances). Ch
 
 Walk-in rooms live in `src/interior.ts` (faculty, cafeteria, library, CELEC club, superette), food in `src/food.ts`, school supplies in `src/shop.ts` and the club's repair game in `src/circuit.ts`. Doors are placed automatically by `doors()` in `src/campus.ts`.
 
-Multiplayer rooms are in `src/net.ts` and friends on the campus in `src/mates.ts`: browsers connect to each other through PeerJS, with no server to run. The realistic cars are in `src/cars.ts` and drifting in `src/drift.ts` and `src/vehicles.ts`. The calisthenics park is in `src/gym.ts`. Side quests are in `src/quests.ts`, campus nonsense (noises, dancing, banana peels, loudspeaker) in `src/fun.ts`; exam tricks, random disasters, excuses and the style score are in `src/chaos.ts`.
+Multiplayer rooms are in `src/net.ts` and friends on the campus in `src/mates.ts`: browsers connect to each other through PeerJS, with no server to run. The realistic cars are in `src/cars.ts` and drifting in `src/drift.ts` and `src/vehicles.ts`. The calisthenics park is in `src/gym.ts`. The outer wall and its four gates are in `src/wall.ts`, the agents who check student cards in `src/gates.ts`. Side quests are in `src/quests.ts`, campus nonsense (noises, dancing, banana peels, loudspeaker) in `src/fun.ts`; exam tricks, random disasters, excuses and the style score are in `src/chaos.ts`.
 
 The trailer in the menu (`src/trailer.ts`) is not a video: it plays the real game from a script.
 

@@ -38,6 +38,8 @@ Vite, TypeScript (strict), three.js, PeerJS (loaded only when somebody opens a r
 | `src/main.ts` | Boot, main loop, modes (`menu`, `trailer`, `play`, `exam`, `room`), menus, photos, entering exams and rooms |
 | `src/world.ts` | Open world: player, camera, vehicles, traffic, security, shops, jobs, photo mode, map, HUD |
 | `src/campus.ts` / `campus.json` | 3D campus, collisions (`solid`), path graphs (`cars`, `walk`, `all`), building doors |
+| `src/wall.ts` | The outer wall and the four gates: coordinates only, drawn by the owner on an aerial picture |
+| `src/gates.ts` | Life at the gates: agents, the queue, card check, barriers, runners, and the chase when you run past |
 | `src/quests.ts` | The eleven side quests (COUS battle, raï battle, couscous, sheep…) and their rewards |
 | `src/fun.ts`, `src/props.ts` | Campus nonsense: noises, dancing, banana peels, loudspeaker; sheep, couscous and COUS bus models |
 | `src/exam.ts` | Amphi, seats, students, professors' vision, cheating tools, results |
@@ -91,6 +93,15 @@ Check both lists before you bind a new key.
 - Things that keep cheating hard, all in `chaos.ts`: gadgets betray you (`OOPS`, `tempt()`, cough with Space in time), surprise orders (`ORDERS`, `obey()`), and the surveillance drone (`launch()`, `patrol()`, shot down with a paper ball). In `exam.ts`, `heat` makes a tool louder each time it is used, so players must vary.
 - Professors fall for one kind of excuse and hate another: see `LIKE` and `HATE` in `chaos.ts`, indexed by the professor's `look`.
 - In `questions.ts` the **first option is always the right one**; options are shuffled at runtime.
+
+## The wall and the gates
+
+- `WALL` in `wall.ts` follows the red line the owner drew, and `GATES` the four yellow circles. It replaces the `bounds` of `campus.json`, so "on campus" means inside the wall everywhere. The owner did not circle the train station entrance, so there is no gate there.
+- `crosses(a, b)` says whether a line goes through the wall. `Graph.add` uses it to cut roads and paths, so traffic, GPS and police only use the gates. `main()` then drops the pieces of road that lead nowhere.
+- `gate.at(f, r)` gives a point f metres inside and r metres to the right. Use it to place anything near a gate.
+- `Gates.you()` decides: coming in without `pass` starts `chase()`. Agents of the gate become normal `cops`, with a late start (`late`) and little breath (`wind`), so a good runner escapes. If you are caught while `hot`, you lose `save.card`; the Scolarité sells a new one.
+- Agents and the queue exist only within 95 m of the player. `gates.n` tells `people()` how many bodies to leave free.
+- After you change the wall, check that nobody can walk through it and that the GPS still reaches all four gates.
 
 ## How drifting works
 
