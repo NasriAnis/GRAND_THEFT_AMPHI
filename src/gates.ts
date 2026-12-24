@@ -76,6 +76,7 @@ export class Gates {
   private chase(n: number, why: string) { const w = this.w; this.hot = true; w.crime(n, why); this.join(); if (n < 2) ui.help('They want your card! Run and hide until the stars are gone. If they catch you, they keep it.', 7); }
   private join() { const w = this.w, k = Math.max(0, 5 - w.cops.length), go = this.men.filter((m) => m.i !== 4 && this.dash?.m !== m).slice(0, k); for (const m of go) w.cops.push({ s: m.s, x: m.x, z: m.z, yaw: m.yaw, ph: m.ph, path: [], pt: 0, stun: 0, late: 0.5 + m.i * 0.22, wind: rand(7, 11) }); this.men = this.men.filter((m) => !go.includes(m)); this.fill = 6; }
   private you(dt: number) {
+    if (this.w.cup.on) return;
     const w = this.w, me = this.who, x = me.x, z = me.z, jump = Math.hypot(x - this.lx, z - this.lz) > 5, was = this.out, out = !inPoly(WALL, x, z); this.lx = x; this.lz = z; this.out = out; if (jump || was === null) { this.pass = this.asked = false; if (was === null || w.fly) return; }
     if (!w.stars) this.hot = false; const g = this.g; if (!g || w.fly || w.p.y > 3 || w.mates.ride) return; const [f, r] = this.local(g, x, z), d = Math.hypot(f, r);
     if (w.stars) { if (this.men.length > 1 && d < 26) { const m = this.men[0]; if (w.c.solid.ray(m.x, m.z, x, z, 1.6) >= 1) { this.say('That one is wanted! Everybody!'); this.join(); } } }

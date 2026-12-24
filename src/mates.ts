@@ -19,6 +19,8 @@ const unflat = (q: number[]): Pose => ({ y: q[0], pitch: q[1], roll: q[2], twist
 export const mateLook = (id: number): Look => { const c = new THREE.Color(net.hue(id)).getHex(); return { skin: [0xd29a72, 0xe0ac86, 0xc68b62, 0xa8714c][id % 4], hair: 0x15110f, top: c, sleeve: c, pants: [0x2b3a55, 0x1c1c21, 0x5b5346][id % 3], shoe: 0xf0f0ee, style: 'short', bag: 0x22252e, scale: 1 }; };
 export function nameTag(name: string, col: string) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.canvasTex(256, 64, (c) => { c.font = '400 34px Anton, Impact'; const w = Math.min(250, c.measureText(name).width + 26); c.fillStyle = 'rgba(20,17,13,.8)'; c.fillRect(128 - w / 2, 8, w, 48); c.fillStyle = col; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(name, 128, 33, 236); }, false), depthTest: false, depthWrite: false, fog: false })); s.renderOrder = 9; return s; }
 const free = (s: THREE.Sprite) => { s.removeFromParent(); s.material.map?.dispose(); s.material.dispose(); };
+/** where something was a moment ago, between two messages. o: where x, y, z, yaw start */
+export function sample(b: { t: number; p: number[] }[], o = 0): number[] | null { if (!b.length) return null; const t = performance.now() - 140; let i = b.length - 1; while (i > 0 && b[i - 1].t > t) i--; const q = b[i], p = b[i - 1], Q = q.p.slice(o, o + 4); if (!p || t >= q.t) return Q; const P = p.p.slice(o, o + 4), k = clamp((t - p.t) / (q.t - p.t || 1)); if (Math.hypot(Q[0] - P[0], Q[2] - P[2]) > 12) return Q; return [lerp(P[0], Q[0], k), lerp(P[1], Q[1], k), lerp(P[2], Q[2], k), P[3] + angDiff(P[3], Q[3]) * k]; }
 interface View { slot: number; x: number; y: number; z: number; yaw: number; pose: Pose; tag: THREE.Sprite; car: Vehicle | null; old: Vehicle | null; wing: RideDrone | null; show: boolean }
 
 /** friends on the campus: bodies, cars, name tags, chat, riding along */
@@ -37,7 +39,7 @@ export class Mates {
   chat() { ui.busy = true; input.unlock(); ui.prompt(''); $('#chat').hidden = false; const f = $('#chat input') as HTMLInputElement; f.value = ''; setTimeout(() => f.focus(), 0); }
   private close() { if ($('#chat').hidden) return; ($('#chat input') as HTMLInputElement).blur(); $('#chat').hidden = true; ui.busy = false; input.end(); input.clear(); input.lock(); }
   // ---------- what I share ----------
-  snap(): State { const w = this.w, c = w.car, p = c || w.p, s: State = { m: 0, p: [r2(p.x), r2(c ? 0 : w.p.y), r2(p.z), r2(c ? c.yaw : w.p.yaw)], q: flat(w.pose) }; if (c) s.c = [c.t, c.color, r2(c.steer), r2(c.roll)]; if (this.seat) s.r = this.ride; if (w.fly) s.f = 1; return s; }
+  snap(): State { const w = this.w, c = w.car, p = c || w.p, s: State = { m: 0, p: [r2(p.x), r2(c ? 0 : w.p.y), r2(p.z), r2(c ? c.yaw : w.p.yaw)], q: flat(w.pose) }; if (c) s.c = [c.t, c.color, r2(c.steer), r2(c.roll)]; if (this.seat) s.r = this.ride; if (w.fly) s.f = 1; w.cup.snap(s); return s; }
   // ---------- riding along ----------
   get seat(): Vehicle | null { return this.ride ? this.v.get(this.ride)?.car || null : null; }
   board(id: number) { this.ride = id; this.w.photo = 0; this.w.cam.idle = 2; ui.flash('#veh', `With ${net.mates.get(id)?.name}`); audio.step(0.3); }
@@ -46,9 +48,11 @@ export class Mates {
   /** friends close enough to touch */
   near(x: number, z: number, r: number) { return [...this.v].filter(([, q]) => q.show && !q.car && Math.hypot(q.x - x, q.z - z) < r).map(([id, q]) => ({ id, x: q.x, z: q.z })); }
   /** stand next to a friend. false when they are not on the campus */
-  goTo(id: number) { const s = net.mates.get(id)?.s; if (s?.m !== 0 || !s.p) return false; const [x, z] = this.w.c.spot(s.p[0] + 1.8, s.p[2] + 1.2, 0.5); this.w.place(x, z, Math.atan2(s.p[0] - x, s.p[2] - z)); return true; }
+  goTo(id: number) { const s = net.mates.get(id)?.s; if (this.w.cup.on || s?.m !== 0 || !s.p) return false; const [x, z] = this.w.c.spot(s.p[0] + 1.8, s.p[2] + 1.2, 0.5); this.w.place(x, z, Math.atan2(s.p[0] - x, s.p[2] - z)); return true; }
   // ---------- drawing them ----------
-  private at(m: Mate): number[] | null { const b = m.buf; if (!b.length) return null; const t = performance.now() - 140; let i = b.length - 1; while (i > 0 && b[i - 1].t > t) i--; const q = b[i], p = b[i - 1]; if (!p || t >= q.t) return q.p; const k = clamp((t - p.t) / (q.t - p.t || 1)); if (Math.hypot(q.p[0] - p.p[0], q.p[2] - p.p[2]) > 12) return q.p; return [lerp(p.p[0], q.p[0], k), lerp(p.p[1], q.p[1], k), lerp(p.p[2], q.p[2], k), p.p[3] + angDiff(p.p[3], q.p[3]) * k]; }
+  private at(m: Mate) { return sample(m.buf); }
+  /** for the Cup: x, y, z, yaw of a friend, and their car */
+  where3(id: number): [number, number, number, number] | null { const v = this.v.get(id); return v?.tag.visible ? [v.x, v.y, v.z, v.yaw] : null; } car(id: number) { return this.v.get(id)?.car || null; }
   private gone(id: number, v: View) { this.w.crowd.remove(v.slot); free(v.tag); if (v.car) this.w.fleet.remove(v.car); v.wing?.g.removeFromParent(); this.v.delete(id); }
   update(dt: number, act: boolean) {
     const w = this.w; if (this.shirt !== net.id) { this.shirt = net.id; ME.top = net.id ? new THREE.Color(net.hue(net.id)).getHex() : 0xf2b22c; w.crowd.remove(w.p.slot); w.p.slot = w.crowd.add(ME); }
@@ -70,7 +74,7 @@ export class Mates {
   /** the scooter a friend is sitting on the back of */
   private pillion(id: number, who: number): { x: number; z: number; yaw: number } | null { if (id === who) return null; const c = id === net.id ? this.w.car : this.v.get(id)?.car; return c?.t === 'scooter' ? c : null; }
   /** they got out: the vehicle stays there for anybody */
-  private park(v: View) { const c = v.car!, w = this.w; v.car = null; c.net = undefined; c.parked = true; c.vx = c.vz = c.steer = 0; if (v.old && v.old !== w.car && !v.old.net) w.fleet.remove(v.old); v.old = c; }
-  where(m: Mate) { const s = m.s; return !s ? 'arriving' : s.m === 2 ? `Amphi ${EXAMS[s.e || 0].amphi}, ${EXAMS[s.e || 0].name}` : s.z ? 'paused' : s.m === 1 ? s.w || 'in the menu' : s.r ? 'riding along' : s.c ? 'driving' : s.f ? 'flying' : `${Math.round(Math.hypot((s.p?.[0] ?? 0) - this.w.p.x, (s.p?.[2] ?? 0) - this.w.p.z))} m`; }
+  private park(v: View) { const c = v.car!, w = this.w; v.car = null; c.net = undefined; if (w.cup.on) { w.fleet.remove(c); return; } c.parked = true; c.vx = c.vz = c.steer = 0; if (v.old && v.old !== w.car && !v.old.net) w.fleet.remove(v.old); v.old = c; }
+  where(m: Mate) { const s = m.s; return !s ? 'arriving' : s.m === 2 ? `Amphi ${EXAMS[s.e || 0].amphi}, ${EXAMS[s.e || 0].name}` : s.z ? 'paused' : s.m === 1 ? s.w || 'in the menu' : s.u ? 'in the Cup' : s.r ? 'riding along' : s.c ? 'driving' : s.f ? 'flying' : `${Math.round(Math.hypot((s.p?.[0] ?? 0) - this.w.p.x, (s.p?.[2] ?? 0) - this.w.p.z))} m`; }
   dots(): { x: number; z: number; c: string; n: string }[] { return [...this.v].filter(([, v]) => v.tag.visible).map(([id, v]) => ({ x: v.x, z: v.z, c: net.hue(id), n: net.mates.get(id)?.name || '' })); }
 }

@@ -60,6 +60,9 @@ Vite, TypeScript (strict), three.js, PeerJS (loaded only when somebody opens a r
 | `src/crowd.ts`, `src/cat.ts` | Instanced humans, looks and poses; cats |
 | `src/vehicles.ts` | Simple vehicle models, all driving physics (`drive`), the instanced fleet |
 | `src/cars.ts` | The realistic cars (Golf 8 R, 208, Cupra Leon and Formentor, Huracán, Aventador): shape curves, painted surface, wheels |
+| `src/cup.ts` | The Bab Ezzouar Cup: tournament, waiting room, rounds, items, scores, podium |
+| `src/tracks.ts` | The Cup's tracks and arenas, and `Route`, the line racers follow |
+| `src/rivals.ts` | How the computer rivals drive, drift, chase and fly |
 | `src/drift.ts` | Tyre smoke, skid marks, drift score and pay, speedometer |
 | `src/audio.ts`, `src/textures.ts` | All sound and all textures |
 | `src/input.ts`, `src/ui.ts` | Keyboard, mouse, touch; subtitles, prompts, choice panel |
@@ -86,6 +89,7 @@ Vite, TypeScript (strict), three.js, PeerJS (loaded only when somebody opens a r
 
 - **Everywhere:** I help, Esc menu.
 - **Campus:** WASD move, Shift run, Space jump, E use, F vehicle, left click or Q push, C camera (X selfie), B bag, V eat the first food, M map and taxi, J quests, H silly noise, T dance, G drone (once earned), N chat (in a room). Flying: Space up, Q down, Shift faster, G land. In a vehicle: Space handbrake and drift, R radio, H horn.
+- **In the Cup:** E or left click item, F back on the track, Space drift (or up), Q down.
 - **Calisthenics:** E grab or let go, Space hold for a rep (and to time a big move), W big move, left click or Q hold a figure, A/D balance, S back under the bar.
 - **Exam:** 1–9 tool, hold left click or C to cheat, right click or V to glance, Space look innocent (tap: cough), A/D question, W/S option, F write, E tricks, G paper ball, H ask, X swap sheets, T toilet, B denounce, R robot, N whisper to friends, P hand in.
 
@@ -141,7 +145,7 @@ Check both lists before you bind a new key.
 ## Multiplayer
 
 - Up to 8 friends. One browser hosts and the others connect to it with a 5-character code or a `?r=CODE` link. PeerJS's free public service only introduces them. There is no server of ours, so when the host leaves, the room closes. A reload rejoins by itself (`resume()`).
-- Each player simulates their own world: students, traffic, police, money and quests are not shared. `State` (15 times a second) carries what friends must see. One-off messages have a `k`: `c` chat, `e` push or noise, `x` exam invitation, `a` whisper, `d` loud trick, `r` result. A new kind must be added to `KINDS`.
+- Each player simulates their own world: students, traffic, police, money and quests are not shared. `State` (15 times a second) carries what friends must see. One-off messages have a `k`: `c` chat, `e` push or noise, `x` exam invitation, `a` whisper, `d` loud trick, `r` result, `g` the Cup. A new kind must be added to `KINDS`.
 - **Never trust what arrives.** Names and messages end up in `innerHTML`: pass text through `cleanName` or `cleanText`, numbers through `num`, and look ids up with `Object.hasOwn`.
 - If a message changes meaning, raise `V` in `net.ts`, so old open pages are told to refresh.
 - A shared exam (`Co` in `exam.ts`) sends one seed. Questions and students are drawn inside `fixed(seed, …)`: nothing in there may depend on the save. Professors walk where the lowest-numbered player sees them (`lead`), but suspicion is personal.
@@ -149,6 +153,16 @@ Check both lists before you bind a new key.
 - Some networks, mobile data above all, refuse direct connections, and PeerJS's free relay is not guaranteed. The game then suggests another network. The real fix would be our own TURN relay: ask the owner first, it needs an account.
 - Not tested yet between two different networks, only between browsers on one computer.
 - Test with two browser contexts in one Playwright script. This uses the real PeerJS service.
+
+## The Cup
+
+- Rounds of four events (`EVS` in `tracks.ts`): car race, drone race, drift battle, couscous war. `phase` goes `lobby` (rooms only), `grid`, `run`, `board`, and `podium` at the end. While `cup.on`, `World.update` calls `cup.play()` instead of the normal controls, and crime, traffic, damage, doors, bag, map and quests are off.
+- Everybody simulates their own car and decides when they are hit. One player, the `boss` (lowest number, not paused), also moves the rivals, holds the couscous and sends the start and the result of each round. Any player can become the boss at any moment, so never keep something only the boss knows: send it in `snap()` or in a message.
+- Messages have `k: 'g'` and a type `t`: `new`, `in`, `who`, `off`, `go` for the waiting room, `r` round, `e` result, `bye`, `p` and `q` banana, `u` horn or power cut, `h` and `o` couscous. `emit()` sends and also applies it here.
+- `online` cups run on the real clock and go on while a player is paused.
+- **New track:** an entry in `TRACKS`. Cars: a few road crossings, `Route.road` finds the way (some roads are one-way, so check the drawn line). Drones: rings `[x, z, height]`. Then check every metre: `campus.solid.free` and `campus.hard.free` for cars, `solid.push` and `roof` for drones. Trees grow away from drone tracks by themselves.
+- Difficulty is `SKILL` in `rivals.ts`. Easy: an average driver wins. Serious: a good one wins about half. Monsters: one mistake is too many. Measure again after changing it, or the driving physics.
+- Cars parked on a track are kept in `stash` and come back in `quit()`.
 
 ## Recipes
 

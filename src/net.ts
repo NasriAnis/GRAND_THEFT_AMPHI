@@ -3,10 +3,10 @@ import { persist, save } from './save';
 
 /** Rooms for friends. No server of ours: one browser hosts, the others connect to it (WebRTC, introduced by the free PeerJS service) and it passes messages on.
  *  Everything that arrives is cleaned here, because names and messages end up in innerHTML. */
-const V = 1, PRE = 'grand-theft-amphi-', ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', KINDS = ['s', 'c', 'e', 'x', 'a', 'd', 'r'], KEY = 'gta-room';
+const V = 2, PRE = 'grand-theft-amphi-', ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', KINDS = ['s', 'c', 'e', 'x', 'a', 'd', 'r', 'g'], KEY = 'gta-room';
 export const MAX = 8, HUES = ['#f2b22c', '#5fc8ff', '#ff7d6b', '#8be0a0', '#d59cff', '#ff9ad1', '#c6e05a', '#f4f4f0'];
 /** what a player shares 15 times a second. m: 0 campus, 1 somewhere hidden, 2 exam */
-export interface State { m: number; z?: number; w?: string; p?: number[]; q?: number[]; c?: [string, number, number, number]; r?: number; f?: number; e?: number; sd?: number; am?: number; ph?: number; se?: number; g?: number; k?: number; a?: number[]; i?: number[][] }
+export interface State { m: number; z?: number; w?: string; p?: number[]; q?: number[]; c?: [string, number, number, number]; r?: number; f?: number; e?: number; sd?: number; am?: number; ph?: number; se?: number; g?: number; k?: number; a?: number[]; i?: number[][]; /** the Cup. u: my round, progress, points, time. b: the computer rivals. o: couscous seconds */ u?: number[]; b?: number[][]; o?: number[] }
 export interface Mate { id: number; name: string; s: State | null; at: number; buf: { t: number; p: number[] }[]; note: string }
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Raw = any;
@@ -17,7 +17,7 @@ export const cleanText = (s: unknown) => String(s ?? '').slice(0, 120).replace(/
 export const cleanCode = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
 function cleanState(r: Raw): State | null {
   if (!r || typeof r !== 'object') return null; const c = Array.isArray(r.c) && typeof r.c[0] === 'string' ? ([r.c[0].slice(0, 12), num(r.c[1], 0, 0xffffff) | 0, num(r.c[2], -1, 1), num(r.c[3], -1, 1)] as State['c']) : undefined;
-  return { m: num(r.m, 0, 2) | 0, z: r.z ? 1 : 0, w: r.w ? cleanText(r.w).slice(0, 40) : undefined, p: nums(r.p, 4, -9999, 9999), q: nums(r.q, 18, -9, 9), c, r: num(r.r, 0, MAX) | 0, f: r.f ? 1 : 0, e: num(r.e, 0, 3) | 0, sd: num(r.sd, 0, 4294967295), am: r.am ? 1 : 0, ph: num(r.ph, 0, 2) | 0, se: num(r.se, -1, 139, -1) | 0, g: r.g ? 1 : 0, k: num(r.k, 0, 9) | 0, a: nums(r.a, 40, -1, 3), i: Array.isArray(r.i) ? r.i.slice(0, 4).map((k: unknown) => nums(k, 5, -99, 99) || [0, 0, 0, 0, 0]) : undefined };
+  return { m: num(r.m, 0, 2) | 0, z: r.z ? 1 : 0, w: r.w ? cleanText(r.w).slice(0, 40) : undefined, p: nums(r.p, 4, -9999, 9999), q: nums(r.q, 18, -9, 9), c, r: num(r.r, 0, MAX) | 0, f: r.f ? 1 : 0, e: num(r.e, 0, 3) | 0, sd: num(r.sd, 0, 4294967295), am: r.am ? 1 : 0, ph: num(r.ph, 0, 2) | 0, se: num(r.se, -1, 139, -1) | 0, g: r.g ? 1 : 0, k: num(r.k, 0, 9) | 0, a: nums(r.a, 40, -1, 3), i: Array.isArray(r.i) ? r.i.slice(0, 4).map((k: unknown) => nums(k, 5, -99, 99) || [0, 0, 0, 0, 0]) : undefined, u: nums(r.u, 4, -999, 1e7), b: Array.isArray(r.b) ? r.b.slice(0, 7).map((k: unknown) => nums(k, 9, -9999, 1e7) || []).filter((k: number[]) => k.length === 9) : undefined, o: nums(r.o, 16, 0, 9999) };
 }
 class Net {
   id = 0; code = ''; host = false; state: 'off' | 'busy' | 'on' = 'off'; error = ''; mates = new Map<number, Mate>();

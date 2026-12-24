@@ -4,6 +4,7 @@ import { dayOf, Doors, type Way } from './doors';
 import { Lawn, plant } from './flora';
 import { gfx } from './gfx';
 import * as T from './textures';
+import { Route, TRACKS } from './tracks';
 import { centroid, clamp, damp, inPoly, lerp, nearestOnSeg, offsetPoly, polyArea, seeded } from './util';
 import { crosses, GATES, K, TRACK, WALL } from './wall';
 
@@ -312,6 +313,7 @@ gl_FragColor=vec4(c,1.);
     for (const r of D.roads) if (r.k === 's') this.along(r.p, 17, (x, z, dx, dz) => { for (const s of [-1, 1]) { const X = x - dz * s * (r.w / 2 + 2.4), Z = z + dx * s * (r.w / 2 + 2.4); if (pts.length < n * 0.3 && inPoly(D.bounds, X, Z) && ok(X, Z)) pts.push([X, Z, 2, 0.85 + R() * 0.4]); } }, false);
     for (let i = 0; i < n * 14 && pts.length < n; i++) { const x = lerp(-620, 760, R()) * K, z = lerp(-620, 480, R()) * K; if (Math.sin(x * 0.021 + 1) + Math.cos(z * 0.027) + Math.sin((x + z) * 0.013) < R() * 2.4 - 0.9) continue; if (inPoly(D.bounds, x, z) && ok(x, z)) pts.push([x, z, R() < 0.55 ? 0 : R() < 0.7 ? 1 : 3, 0.8 + R() * 0.75]); }
     for (let i = pts.length; i--;) if (this.ways.some((q) => Math.hypot(q.x + q.nx * 3 - pts[i][0], q.z + q.nz * 3 - pts[i][1]) < 4.2)) pts.splice(i, 1); // nobody plants a tree in front of a door
+    { const air: number[][] = []; for (const t of TRACKS.drone) { const r = Route.air(t, false); for (let s = 0; s < r.L; s += 4) air.push(r.at(s)); } for (let i = pts.length; i--;) if (air.some((q) => Math.hypot(q[0] - pts[i][0], q[1] - pts[i][1]) < 5.5)) pts.splice(i, 1); } // nor in the middle of a drone race
     for (const p of pts) { const r = 0.35; this.solid.add([p[0] - r, p[1] - r, p[0] + r, p[1] - r, p[0] + r, p[1] + r, p[0] - r, p[1] + r], 0.5); }
     for (let i = 0; i < n * 6 && i / 6 < n; i++) { const x = lerp(-560, 700, R()) * K, z = lerp(-600, 460, R()) * K; if (Math.sin(x * 0.09) + Math.cos(z * 0.11) > 0.9 && inPoly(D.bounds, x, z) && ok(x, z) && !this.ways.some((q) => Math.hypot(q.x - x, q.z - z) < 5)) pts.push([x, z, 4, 0.7 + R() * 0.6]); }
     plant(this.scene, pts);
