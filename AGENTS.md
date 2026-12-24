@@ -89,6 +89,10 @@ Check both lists before you bind a new key.
 - Professors fall for one kind of excuse and hate another: see `LIKE` and `HATE` in `chaos.ts`, indexed by the professor's `look`.
 - In `questions.ts` the **first option is always the right one**; options are shuffled at runtime.
 
+## How drifting works
+
+`drive()` in `vehicles.ts` moves every vehicle. `slide` (0 to 1) says how loose the tyres are: the handbrake while turning raises it, the accelerator keeps it up, driving straight ends it. While it is up, the car turns but its momentum keeps the old direction. Without that step the speed turns with the car and nothing ever slides. The score, smoke and pay are in `drift.ts`; hitting a wall loses the points.
+
 ## Multiplayer
 
 - Up to 8 friends. One browser hosts and the others connect to it with a 5-character code or a `?r=CODE` link. PeerJS's free public service only introduces them. There is no server of ours, so when the host leaves, the room closes. A reload rejoins by itself (`resume()`).
@@ -97,6 +101,8 @@ Check both lists before you bind a new key.
 - If a message changes meaning, raise `V` in `net.ts`, so old open pages are told to refresh.
 - A shared exam (`Co` in `exam.ts`) sends one seed. Questions and students are drawn inside `fixed(seed, …)`: nothing in there may depend on the save. Professors walk where the lowest-numbered player sees them (`lead`), but suspicion is personal.
 - Friends are `Student` objects with `mate` set. They sit in `seat.who` but not in `studs`, so random events never pick them.
+- Some networks, mobile data above all, refuse direct connections, and PeerJS's free relay is not guaranteed. The game then suggests another network. The real fix would be our own TURN relay: ask the owner first, it needs an account.
+- Not tested yet between two different networks, only between browsers on one computer.
 - Test with two browser contexts in one Playwright script. This uses the real PeerJS service.
 
 ## Recipes
@@ -120,7 +126,7 @@ Start a server, then run a script against it:
     BROWSER=/path/to/chromium node tools/shoot.mjs my-test.mjs
     TOUCH=1 node tools/shoot.mjs my-test.mjs       # emulated phone
 
-The script exports `default async (page) => {}`. In dev, or with `#debug` in the URL, `window.game` gives you `world`, `exam`, `room`, `save`, `input`, `ui`, `begin()`, `enterExam(def)` and `step(frames)`. The runner prints console errors. Keep test scripts and screenshots out of the repo.
+The script exports `default async (page) => {}`. In dev, or with `#debug` in the URL, `window.game` gives you `world`, `exam`, `room`, `save`, `input`, `ui`, `net`, `begin()`, `enterExam(def)` and `step(frames)`. The runner prints console errors. Keep test scripts and screenshots out of the repo.
 
 - Stub `game.input.lock = () => {}` first, or losing the pointer lock pauses the game.
 - For fast simulation, call `game.renderer.setAnimationLoop(null)` and use `game.step(n)`. Text timers use real time, so messages overlap in fast-forwarded screenshots.
