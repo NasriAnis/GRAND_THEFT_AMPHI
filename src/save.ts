@@ -5,6 +5,8 @@ const K = 'grand-theft-amphi';
 export const live = { heist: 0 };
 export let save: Save = def();
 try { save = { ...def(), ...JSON.parse(localStorage.getItem(K) || '{}') }; } catch { /* private mode */ }
-export const persist = () => { try { localStorage.setItem(K, JSON.stringify(save)); } catch { /* private mode */ } };
+/** while the trailer plays, nothing is written */
+export const hold = { on: false };
+export const persist = () => { if (hold.on) return; try { localStorage.setItem(K, JSON.stringify(save)); } catch { /* private mode */ } };
 export const hasSave = () => save.intro;
 export const reset = () => { const { quality, sens, vol, name } = save; save = { ...def(), name, quality, sens, vol }; persist(); };

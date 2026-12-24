@@ -22,6 +22,8 @@ Walk-in rooms live in `src/interior.ts` (faculty, cafeteria, library, CELEC club
 
 Multiplayer rooms are in `src/net.ts` and friends on the campus in `src/mates.ts`: browsers connect to each other through PeerJS, with no server to run. The realistic cars are in `src/cars.ts` and drifting in `src/drift.ts` and `src/vehicles.ts`. The calisthenics park is in `src/gym.ts`. Side quests are in `src/quests.ts`, campus nonsense (noises, dancing, banana peels, loudspeaker) in `src/fun.ts`; exam tricks, random disasters, excuses and the style score are in `src/chaos.ts`.
 
+The trailer in the menu (`src/trailer.ts`) is not a video: it plays the real game from a script.
+
 Add `#debug` to the URL to expose `window.game` in the console. `tools/shoot.mjs` drives the game in a local Chromium for tests.
 
 Parody, not affiliated with USTHB; all characters are fictional. Map data © OpenStreetMap contributors, [ODbL](https://www.openstreetmap.org/copyright). Heights, façades and interiors are artistic interpretation.

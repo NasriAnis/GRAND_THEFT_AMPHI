@@ -35,12 +35,13 @@ Vite, TypeScript (strict), three.js, PeerJS (loaded only when somebody opens a r
 
 | File | What it holds |
 | --- | --- |
-| `src/main.ts` | Boot, main loop, modes (`menu`, `play`, `exam`, `room`), menus, photos, entering exams and rooms |
+| `src/main.ts` | Boot, main loop, modes (`menu`, `trailer`, `play`, `exam`, `room`), menus, photos, entering exams and rooms |
 | `src/world.ts` | Open world: player, camera, vehicles, traffic, security, shops, jobs, photo mode, map, HUD |
 | `src/campus.ts` / `campus.json` | 3D campus, collisions (`solid`), path graphs (`cars`, `walk`, `all`), building doors |
 | `src/quests.ts` | The eleven side quests (COUS battle, raï battle, couscous, sheep…) and their rewards |
 | `src/fun.ts`, `src/props.ts` | Campus nonsense: noises, dancing, banana peels, loudspeaker; sheep, couscous and COUS bus models |
 | `src/exam.ts` | Amphi, seats, students, professors' vision, cheating tools, results |
+| `src/trailer.ts` | The trailer in the menu: a script that plays the real game, downloaded only when somebody clicks it |
 | `src/chaos.ts` | Exam tricks, random disasters, excuses, style score, diploma |
 | `src/questions.ts` | Exams, professors, difficulty, question bank |
 | `src/interior.ts` | Walk-in rooms: faculty, cafeteria, library, CELEC club, superette; theft and witnesses |
@@ -116,6 +117,7 @@ Check both lists before you bind a new key.
 - **New realistic car:** an entry in `CARS` in `cars.ts` (curves in metres, distance measured from the nose, plus `draw` for lights and grilles), then its type in `SPEC` and `PAINT` in `vehicles.ts`. `loose` is how long it slides, `eng` which engine sound it gets. `meet()` in `world.ts` parks one of each near the spawn.
 - **New room:** a new `Kind` and builder method in `interior.ts`, opened with `world.onEnter`.
 - **New Arduino lesson:** an entry in `LESSONS` in `arduino.ts`. Keep the electronics correct: people learn from it. `check()` gets a function that says whether two pins are connected; the first code option is the right one. The last lesson gives the drone.
+- **New trailer scene:** an entry in `script()` in `trailer.ts`: `n` is the length in bars of music (2.3 s), `pre` moves things before the world updates, `cam` places the camera and the extras after. When a big feature is added to the game, give it a scene. Nothing is saved while it plays (`hold` in `save.ts`), and `end()` must put everything back.
 - **New exam:** an entry in `EXAMS`. Also add its id to the per-exam tables in `hard()` and `start()` in `exam.ts`.
 
 ## Testing
