@@ -51,7 +51,7 @@ const PAGES: Page[] = [
     <p>The superette sells school supplies that help you in the next exam. Everything you buy goes in your bag: ${k('KeyB', 'Bag')} opens it. ${isTouch ? 'Tap' : 'Click'} some food there to eat it${isTouch ? '' : `, or press ${key('KeyV')} to eat the first thing you find`}.</p>` },
   { id: 'cars', t: 'Cars and drift', b: () => `${ol([
     `Go next to any vehicle and press ${k('KeyF', 'Drive')}. The same ${isTouch ? 'place has <kbd>Exit</kbd> to get out' : 'key gets you out'}.`, `Drive with ${isTouch ? 'your left thumb' : k('KeyW KeyA KeyS KeyD', '')}.`,
-    `<b>To drift:</b> go fast, turn, and press ${k('Space', 'Drift')}. Then keep accelerating and steer.`, 'Drive straight to finish the drift and get paid. If you touch a wall, you lose the points.'])}
+    `<b>To drift:</b> go fast, turn, and press ${k('Space', 'Drift')}. Then keep accelerating and steer.`, 'Drive straight to finish the drift and get paid. If you touch a wall, a light pole or a round seat, you lose the points.'])}
     <p>${k('KeyR', 'Radio')} radio, ${k('KeyH', 'Horn')} horn. The fast cars are parked together close to the start.</p><p>If you hit people or steal a car in front of them, security chases you. Read <b>Escape security</b>.</p>` },
   { id: 'fun', t: 'Activities', b: (_, go) => tb([
     ['📜 Side quests', `${k('KeyJ', 'Quests')} shows them all. Most rewards are new exam tricks`], ['💪 Calisthenics', `go to a bar and press ${k('KeyE', 'Use')}. Hold ${k('Space', 'the rep button')} for a rep ${go('gym', 'Show me')}`], ['⚡ CELEC club', `Zaki teaches you Arduino. Finish his lessons and he gives you a drone ${go('celec', 'Show me')}`],

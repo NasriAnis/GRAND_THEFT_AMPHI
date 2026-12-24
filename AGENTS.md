@@ -73,6 +73,7 @@ Vite, TypeScript (strict), three.js, PeerJS (loaded only when somebody opens a r
 
 - **Axes:** x is east, z is south, y is up, in metres. World forward is `(sin yaw, cos yaw)`; turning right decreases yaw. In an exam, students face −z and camera yaw 0 looks at the board.
 - **Scale:** `K = 0.6` in `campus.ts` shrinks the real map when it loads. World code uses scaled coordinates; coordinates read from `campus.json` by hand must be multiplied by `K`.
+- **Collisions:** `campus.solid` stops everybody. `campus.hard` (light poles, C-shaped concrete seats) only stops vehicles, in `drive()`: people walk past, and it never blocks a line of sight. Police cars look ahead and steer around it (`police.ts`).
 - **Placing things:** use `campus.spot(x, z, radius)` to get a free position. Never place at raw coordinates.
 - **Keys:** use physical codes (`KeyE`, `Digit1`) so AZERTY and QWERTY both work, and show them with `key('KeyE')`. `input.hit` is true for one frame, `input.down` while held.
 - **Touch:** every action needs a button through `input.buttons([...])`. Phones have no hover, wheel or right click.

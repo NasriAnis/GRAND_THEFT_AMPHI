@@ -74,8 +74,10 @@ export function drive(v: Vehicle, dt: number, gas: number, steer: number, hand: 
   if (sl > 0) { const e = (v.yaw - y0) * sl, c = Math.cos(e), n = Math.sin(e); [f, lat] = [f * c + lat * n, lat * c - f * n]; }
   { const g = biker ? (hand ? 1.3 : s.grip) : lerp(s.grip, s.loose ?? 1.5, sl), l0 = lat; lat *= Math.exp(-g * dt); if (sl > 0 && f > 0) f = Math.min(s.max, f + (Math.abs(l0) - Math.abs(lat)) * 0.45 * sl); }
   const nx = Math.sin(v.yaw), nz = Math.cos(v.yaw); v.vx = nx * f + nz * lat; v.vz = nz * f - nx * lat;
-  v.x += v.vx * dt; v.z += v.vz * dt; v.roll = lerp(v.roll, v.t === 'scooter' ? v.steer * clamp(a / 12) * 0.5 : -v.steer * clamp(a / 25) * 0.05, damp(8, dt)); if (isReal(v.t)) { v.roll = lerp(v.roll, clamp(-lat * 0.012, -0.05, 0.05), damp(6, dt)); v.pit = lerp(v.pit || 0, gas > 0 ? -0.012 * clamp(1 - f / s.max) : gas < 0 && f > 1 ? 0.018 : 0, damp(5, dt)); }
+  v.roll = lerp(v.roll, v.t === 'scooter' ? v.steer * clamp(a / 12) * 0.5 : -v.steer * clamp(a / 25) * 0.05, damp(8, dt)); if (isReal(v.t)) { v.roll = lerp(v.roll, clamp(-lat * 0.012, -0.05, 0.05), damp(6, dt)); v.pit = lerp(v.pit || 0, gas > 0 ? -0.012 * clamp(1 - f / s.max) : gas < 0 && f > 1 ? 0.018 : 0, damp(5, dt)); }
   let hit = 0; const r = s.w / 2 + 0.05, o = s.l / 2 - r;
-  for (const e of [o, -o]) { const px = v.x + nx * e, pz = v.z + nz * e, [qx, qz, hx, hz] = C.solid.push(px, pz, r); if (qx !== px || qz !== pz) { v.x += qx - px; v.z += qz - pz; const into = -(v.vx * hx + v.vz * hz); if (into > 0) { hit = Math.max(hit, into); v.vx += hx * into * 1.25; v.vz += hz * into * 1.25; const cr = nx * hz - nz * hx; v.yaw -= cr * Math.sign(e) * clamp(into * 0.02, 0, 0.12); } } }
+  // small steps, or a fast car jumps over a pole between two frames
+  const n = Math.max(1, Math.ceil((Math.hypot(v.vx, v.vz) * dt) / 0.5)), bump = (w: Campus['solid'], e: number, r: number) => { const px = v.x + nx * e, pz = v.z + nz * e, [qx, qz, hx, hz] = w.push(px, pz, r); if (qx !== px || qz !== pz) { v.x += qx - px; v.z += qz - pz; const into = -(v.vx * hx + v.vz * hz); if (into > 0) { hit = Math.max(hit, into); v.vx += hx * into * 1.25; v.vz += hz * into * 1.25; const cr = nx * hz - nz * hx; v.yaw -= cr * Math.sign(e) * clamp(into * 0.02, 0, 0.12); } } };
+  for (let i = 0; i < n; i++) { v.x += (v.vx * dt) / n; v.z += (v.vz * dt) / n; for (const e of [o, -o]) bump(C.solid, e, r); for (const e of [o, 0, -o]) bump(C.hard, e, r + 0.16); }
   const X = C.ext; v.x = clamp(v.x, X.x0 + 20, X.x1 - 20); v.z = clamp(v.z, X.z0 + 20, X.z1 - 20); return hit;
 }
