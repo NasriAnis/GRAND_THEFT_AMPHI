@@ -31,6 +31,7 @@ export class Police {
     this.sky.g.visible = this.beam.visible = false; w.c.scene.add(this.sky.g, this.beam);
   }
   get L() { return LEVELS[clamp(this.w.stars, 1, 5) - 1]; }
+  /** the searchlight is on you */ lit = false; get face() { return this.sa; }
   get drone() { return this.up ? this.sky.g.position : null; }
   /** where they think you are, once they lost you */
   get zone(): [number, number, number] | null { return this.w.stars && this.w.seen > 1 ? [this.last.x, this.last.z, 12 + this.w.seen * 2.5] : null; }
@@ -54,13 +55,13 @@ export class Police {
 
   update(dt: number, act: boolean) {
     const w = this.w, p = w.p; this.t += dt; const sx = (p.x - this.px) / Math.max(dt, 0.001), sz = (p.z - this.pz) / Math.max(dt, 0.001); this.px = p.x; this.pz = p.z; if (Math.hypot(sx, sz) < 60) { this.vx = lerp(this.vx, sx, damp(5, dt)); this.vz = lerp(this.vz, sz, damp(5, dt)); } else this.vx = this.vz = 0;
-    if (!w.stars) { audio.police(0); return; } const L = this.L; this.wait -= dt; if (act && this.wait < 0 && w.cops.length < L.men) { this.wait = w.stars > 3 ? rand(0.5, 1.1) : rand(1, 2); this.spawn(); }
+    if (!w.stars) { audio.police(w.patrol.siren); return; } const L = this.L; this.wait -= dt; if (act && this.wait < 0 && w.cops.length < L.men) { this.wait = w.stars > 3 ? rand(0.5, 1.1) : rand(1, 2); this.spawn(); }
     let vis = false, grab = false; const lost = w.seen > 1, m0 = w.cops.length;
     if (act && this.fly(dt)) vis = true;
     for (let i = m0 - 1; i >= 0; i--) { const r = this.man(w.cops[i], i, dt, act, lost); if (r & 1) vis = true; if (r & 2) grab = true; }
     for (let i = w.cops.length - 1; i >= 0; i--) if (Math.hypot(w.cops[i].x - p.x, w.cops[i].z - p.z) > 110) { w.crowd.remove(w.cops[i].s); w.cops.splice(i, 1); }
     if (act) { this.wheels(dt); for (let i = this.cars.length - 1; i >= 0; i--) { const r = this.car(this.cars[i], dt, lost); if (r & 1) vis = true; if (r & 2) grab = true; if (r & 4) { w.fleet.remove(this.cars[i].v); this.cars.splice(i, 1); } } }
-    const near = Math.min(99, ...this.cars.map((c) => Math.hypot(c.v.x - p.x, c.v.z - p.z)), this.up ? Math.hypot(this.sky.g.position.x - p.x, this.sky.g.position.z - p.z) + 15 : 99); audio.police(this.cars.length || this.up ? clamp(1.3 - near / 90) : 0);
+    const near = Math.min(99, ...this.cars.map((c) => Math.hypot(c.v.x - p.x, c.v.z - p.z)), this.up ? Math.hypot(this.sky.g.position.x - p.x, this.sky.g.position.z - p.z) + 15 : 99); audio.police(this.cars.length || this.up ? Math.max(w.patrol.siren, clamp(1.3 - near / 90)) : w.patrol.siren);
     if (!act) return;
     if (grab) { w.hold += dt; ui.prompt(`Security is grabbing you! ${w.car ? 'DRIVE!' : 'Run or push!'}`); if (w.hold > L.grab * (w.car ? 1.7 : 1)) { w.busted(); return; } } else w.hold = Math.max(0, w.hold - dt * 1.5);
     if (vis) { w.seen = 0; this.last = { x: p.x, z: p.z }; this.call = L.radio; return; }
@@ -123,7 +124,7 @@ export class Police {
     if (!this.up) { this.up = g.visible = true; const a = this.w.cam.yaw + Math.PI + rand(-0.6, 0.6); g.position.set(p.x + Math.sin(a) * 75, 30, p.z + Math.cos(a) * 75); this.sv = 0; }
     const know = w.seen < 0.5, a = this.t * 0.7, r = know ? 3 : Math.min(26, 5 + w.seen * 1.6), x = (know ? p.x + this.vx * 0.5 : this.last.x) + Math.cos(a) * r, z = (know ? p.z + this.vz * 0.5 : this.last.z) + Math.sin(a) * r, dx = x - g.position.x, dz = z - g.position.z, d = Math.hypot(dx, dz);
     this.sv = lerp(this.sv, Math.min(w.car ? 23 : 12, d * 1.4), damp(1.6, dt)); if (d > 0.5) this.sa += angDiff(this.sa, Math.atan2(dx, dz)) * damp(3, dt); const Y = w.fly ? Math.max(8, p.y + 3) : 13, k = Math.min(1, (this.sv * dt) / Math.max(d, 0.01)); this.sky.move(g.position.x + dx * k, lerp(g.position.y, Y, damp(1, dt)) , g.position.z + dz * k, this.sa, this.sv * 0.02, dt);
-    const R = 7.5, roof = w.c.roof(p.x, p.z) > 0 && !w.fly, me = Math.hypot(p.x - g.position.x, p.z - g.position.z), on = !roof && me < (w.seen < 1 ? 22 : R + 1), B = this.beam, bx = on ? p.x : g.position.x + Math.cos(this.t * 1.3) * 4, bz = on ? p.z : g.position.z + Math.sin(this.t * 1.3) * 4; B.visible = true; B.position.copy(g.position); B.scale.set(on ? 3.5 : R * 0.6, g.position.y - 0.1, on ? 3.5 : R * 0.6); const cone = B.getObjectByName('cone')!, disc = B.children[1]; disc.position.x = (bx - g.position.x) / B.scale.x; disc.position.z = (bz - g.position.z) / B.scale.z; const at = (cone as THREE.Mesh).geometry.attributes.position as THREE.BufferAttribute; for (let i = 0; i < at.count; i++) if (at.getY(i) < -0.5) { const h = (i % 29) / 28 * Math.PI * 2; at.setX(i, disc.position.x + Math.sin(h)); at.setZ(i, disc.position.z + Math.cos(h)); } at.needsUpdate = true; cone.frustumCulled = false; const col = Math.sin(this.t * 9) > 0 ? 0xff5a4a : 0x6aa0ff; for (const o of B.children) ((o as THREE.Mesh).material as THREE.MeshBasicMaterial).color.set(on ? col : 0xfff2b0);
+    const R = 7.5, roof = w.c.roof(p.x, p.z) > 0 && !w.fly, me = Math.hypot(p.x - g.position.x, p.z - g.position.z), on = !roof && me < (w.seen < 1 ? 22 : R + 1), B = this.beam, bx = on ? p.x : g.position.x + Math.cos(this.t * 1.3) * 4, bz = on ? p.z : g.position.z + Math.sin(this.t * 1.3) * 4; this.lit = on; B.visible = true; B.position.copy(g.position); B.scale.set(on ? 3.5 : R * 0.6, g.position.y - 0.1, on ? 3.5 : R * 0.6); const cone = B.getObjectByName('cone')!, disc = B.children[1]; disc.position.x = (bx - g.position.x) / B.scale.x; disc.position.z = (bz - g.position.z) / B.scale.z; const at = (cone as THREE.Mesh).geometry.attributes.position as THREE.BufferAttribute; for (let i = 0; i < at.count; i++) if (at.getY(i) < -0.5) { const h = (i % 29) / 28 * Math.PI * 2; at.setX(i, disc.position.x + Math.sin(h)); at.setZ(i, disc.position.z + Math.cos(h)); } at.needsUpdate = true; cone.frustumCulled = false; const col = Math.sin(this.t * 9) > 0 ? 0xff5a4a : 0x6aa0ff; for (const o of B.children) ((o as THREE.Mesh).material as THREE.MeshBasicMaterial).color.set(on ? col : 0xfff2b0);
     if (w.fly && me < 12) { w.bat = Math.max(0, w.bat - dt * 13); if (this.said < this.t) { this.said = this.t + 8; ui.sub('Drone', 'Bzzt. Land now. I am jamming your battery. Bzzt.'); } } else if (on && w.seen > 2) { audio.alert(); ui.sub('Drone', 'Bzzt. Student found. Please stay where you are. Bzzt.'); }
     return on;
   }

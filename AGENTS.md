@@ -44,6 +44,7 @@ Vite, TypeScript (strict), three.js, PeerJS (loaded only when somebody opens a r
 | `src/wall.ts` | The outer wall and the four gates: coordinates only, drawn by the owner on an aerial picture |
 | `src/gates.ts` | Life at the gates: agents, the queue, card check, barriers, runners, and the chase when you run past |
 | `src/police.ts` | The chase: one line per star in `LEVELS`, agents on foot, cars, the drone at five stars |
+| `src/patrol.ts` | The agents, cars and drone that chase your friends, drawn from what their game sends |
 | `src/quests.ts` | The eleven side quests (COUS battle, raï battle, couscous, sheep…) and their rewards |
 | `src/fun.ts`, `src/props.ts` | Campus nonsense: noises, dancing, banana peels, loudspeaker; sheep, couscous and COUS bus models |
 | `src/exam.ts` | Amphi, seats, students, professors' vision, cheating tools, results |
@@ -145,7 +146,7 @@ Check both lists before you bind a new key.
 ## Multiplayer
 
 - Up to 8 friends. One browser hosts and the others connect to it with a 5-character code or a `?r=CODE` link. PeerJS's free public service only introduces them. There is no server of ours, so when the host leaves, the room closes. A reload rejoins by itself (`resume()`).
-- Each player simulates their own world: students, traffic, police, money and quests are not shared. `State` (15 times a second) carries what friends must see. One-off messages have a `k`: `c` chat, `e` push or noise, `x` exam invitation, `a` whisper, `d` loud trick, `r` result, `g` the Cup. A new kind must be added to `KINDS`.
+- Each player simulates their own world: students, traffic, money and quests are not shared. The police of a chased friend is sent in `h` and only drawn (`patrol.ts`): it never chases or blocks anybody else. `State` (15 times a second) carries what friends must see. One-off messages have a `k`: `c` chat, `e` push or noise, `x` exam invitation, `a` whisper, `d` loud trick, `r` result, `g` the Cup. A new kind must be added to `KINDS`.
 - **Never trust what arrives.** Names and messages end up in `innerHTML`: pass text through `cleanName` or `cleanText`, numbers through `num`, and look ids up with `Object.hasOwn`.
 - If a message changes meaning, raise `V` in `net.ts`, so old open pages are told to refresh.
 - A shared exam (`Co` in `exam.ts`) sends one seed. Questions and students are drawn inside `fixed(seed, …)`: nothing in there may depend on the save. Professors walk where the lowest-numbered player sees them (`lead`), but suspicion is personal.

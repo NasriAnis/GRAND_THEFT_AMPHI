@@ -39,7 +39,7 @@ export class Mates {
   chat() { ui.busy = true; input.unlock(); ui.prompt(''); $('#chat').hidden = false; const f = $('#chat input') as HTMLInputElement; f.value = ''; setTimeout(() => f.focus(), 0); }
   private close() { if ($('#chat').hidden) return; ($('#chat input') as HTMLInputElement).blur(); $('#chat').hidden = true; ui.busy = false; input.end(); input.clear(); input.lock(); }
   // ---------- what I share ----------
-  snap(): State { const w = this.w, c = w.car, p = c || w.p, s: State = { m: 0, p: [r2(p.x), r2(c ? 0 : w.p.y), r2(p.z), r2(c ? c.yaw : w.p.yaw)], q: flat(w.pose) }; if (c) s.c = [c.t, c.color, r2(c.steer), r2(c.roll)]; if (this.seat) s.r = this.ride; if (w.fly) s.f = 1; w.cup.snap(s); return s; }
+  snap(): State { const w = this.w, c = w.car, p = c || w.p, s: State = { m: 0, p: [r2(p.x), r2(c ? 0 : w.p.y), r2(p.z), r2(c ? c.yaw : w.p.yaw)], q: flat(w.pose) }; if (c) s.c = [c.t, c.color, r2(c.steer), r2(c.roll)]; if (this.seat) s.r = this.ride; if (w.fly) s.f = 1; w.cup.snap(s); w.patrol.share(s); return s; }
   // ---------- riding along ----------
   get seat(): Vehicle | null { return this.ride ? this.v.get(this.ride)?.car || null : null; }
   board(id: number) { this.ride = id; this.w.photo = 0; this.w.cam.idle = 2; ui.flash('#veh', `With ${net.mates.get(id)?.name}`); audio.step(0.3); }
@@ -75,6 +75,7 @@ export class Mates {
   private pillion(id: number, who: number): { x: number; z: number; yaw: number } | null { if (id === who) return null; const c = id === net.id ? this.w.car : this.v.get(id)?.car; return c?.t === 'scooter' ? c : null; }
   /** they got out: the vehicle stays there for anybody */
   private park(v: View) { const c = v.car!, w = this.w; v.car = null; c.net = undefined; if (w.cup.on) { w.fleet.remove(c); return; } c.parked = true; c.vx = c.vz = c.steer = 0; if (v.old && v.old !== w.car && !v.old.net) w.fleet.remove(v.old); v.old = c; }
-  where(m: Mate) { const s = m.s; return !s ? 'arriving' : s.m === 2 ? `Amphi ${EXAMS[s.e || 0].amphi}, ${EXAMS[s.e || 0].name}` : s.z ? 'paused' : s.m === 1 ? s.w || 'in the menu' : s.u ? 'in the Cup' : s.r ? 'riding along' : s.c ? 'driving' : s.f ? 'flying' : `${Math.round(Math.hypot((s.p?.[0] ?? 0) - this.w.p.x, (s.p?.[2] ?? 0) - this.w.p.z))} m`; }
+  where(m: Mate) { const s = m.s; return (s?.h && s.m === 0 && !s.z ? '★'.repeat(s.h.n) + ' ' : '') + this.place(m); }
+  private place(m: Mate) { const s = m.s; return !s ? 'arriving' : s.m === 2 ? `Amphi ${EXAMS[s.e || 0].amphi}, ${EXAMS[s.e || 0].name}` : s.z ? 'paused' : s.m === 1 ? s.w || 'in the menu' : s.u ? 'in the Cup' : s.r ? 'riding along' : s.c ? 'driving' : s.f ? 'flying' : `${Math.round(Math.hypot((s.p?.[0] ?? 0) - this.w.p.x, (s.p?.[2] ?? 0) - this.w.p.z))} m`; }
   dots(): { x: number; z: number; c: string; n: string }[] { return [...this.v].filter(([, v]) => v.tag.visible).map(([id, v]) => ({ x: v.x, z: v.z, c: net.hue(id), n: net.mates.get(id)?.name || '' })); }
 }
