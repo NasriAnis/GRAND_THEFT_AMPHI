@@ -142,7 +142,8 @@ export class Interior {
     }
   }
   // ---------- eating ----------
-  private startEat(f: Food) { if (this.eat) return; const m = foodMesh(f.id); this.hand.add(m); this.eat = { f, t: 0, m, bite: 0 }; }
+  get canEat() { return !this.eat; }
+  startEat(f: Food) { if (this.eat) return; const m = foodMesh(f.id); this.hand.add(m); this.eat = { f, t: 0, m, bite: 0 }; }
   private eating(dt: number) { const e = this.eat; if (!e) return; e.t += dt; const c = (e.t % 0.85) / 0.85, up = Math.sin(clamp(c * 1.3) * Math.PI); e.m.position.set(0.1 - up * 0.08, -0.24 + up * 0.13, -0.42 + up * 0.17); e.m.rotation.set(0.35 + up * 0.4, 0.5, e.f.id === 'gazouz' ? up * 0.7 : 0); const n = Math.floor(e.t / 0.85 + 0.45); if (n > e.bite) { e.bite = n; e.f.id === 'gazouz' ? audio.tone(260, 0.14, 'sine', 0.1, 420) : audio.hiss(0.12, 1500 + Math.random() * 900, 0.22, 1); e.m.scale.setScalar(1 - n * 0.17); } if (e.t > 3.6) { this.hand.remove(e.m); this.eat = null; this.hp = Math.min(100, this.hp + e.f.hp); this.boost += e.f.boost; audio.ok(); ui.sub('', e.f.id === 'mhadjeb' ? 'Your mouth is on fire. Health restored. Bssahtek!' : 'Bssahtek! You feel better.'); } }
   // ---------- loop ----------
   /** is anyone in this room able to see me right now? */
@@ -152,7 +153,7 @@ export class Interior {
     for (let k = 0; k < 2; k++) for (const b of this.box) { const px = clamp(this.x, b[0], b[2]), pz = clamp(this.z, b[1], b[3]), dx = this.x - px, dz = this.z - pz, d = Math.hypot(dx, dz), r = 0.26; if (d >= r) continue; if (d > 1e-5) { this.x = px + (dx / d) * r; this.z = pz + (dz / d) * r; } else { const e = [this.x - b[0], b[2] - this.x, this.z - b[1], b[3] - this.z], m = e.indexOf(Math.min(...e)); if (m === 0) this.x = b[0] - r; if (m === 1) this.x = b[2] + r; if (m === 2) this.z = b[1] - r; if (m === 3) this.z = b[3] + r; } }
     if (this.x < this.exit[0] - 0.02 && Math.abs(this.z - this.exit[1]) < 1.1) { audio.door(); this.leave(false); return; }
     const mv = Math.hypot(this.x - x, this.z - z); this.bob += mv * 3.6; if (mv > 0 && Math.sin(this.bob) > 0.985) audio.step(0.06); this.camera.position.set(this.x, 1.62 + Math.sin(this.bob) * 0.018, this.z); this.camera.rotation.set(this.pitch, this.yaw, 0, 'YXZ'); if (input.hit('KeyV')) { if (!this.eat) { const f = fromBag(); if (f) this.startEat(f); else { audio.bad(); ui.sub('', 'Your bag is empty. Buy something at a counter.'); } } } this.eating(dt); this.use(dt); if (this.over) return;
-    if (this.alarm > 0) { this.alarm -= dt; html('#timer', `Security in ${Math.ceil(this.alarm)}`); audio.police(0.6); if (this.alarm <= 0) { save.money = Math.max(0, save.money - this.loot); persist(); this.leave(true); return; } } html('#cash', `${save.money} DA`); $('#hp').style.setProperty('--v', this.hp + '%'); input.buttons([['KeyE', 'Use'], ['ShiftLeft', 'Run'], ['KeyV', 'Eat']]);
+    if (this.alarm > 0) { this.alarm -= dt; html('#timer', `Security in ${Math.ceil(this.alarm)}`); audio.police(0.6); if (this.alarm <= 0) { save.money = Math.max(0, save.money - this.loot); persist(); this.leave(true); return; } } html('#cash', `${save.money} DA`); $('#hp').style.setProperty('--v', this.hp + '%'); input.buttons([['KeyE', 'Use'], ['ShiftLeft', 'Run'], ['KeyB', 'Bag']]);
   }
   private use(dt: number) {
     const d = new THREE.Vector3(); this.camera.getWorldDirection(d); let b: Act | null = null, bs = 9; for (const a of this.acts) { if (a.gone) continue; const l = Math.hypot(a.x - this.x, a.z - this.z); if (l > (a.r ?? 1.7)) continue; const g = new THREE.Vector3(a.x, a.y, a.z).sub(this.camera.position).normalize().angleTo(d), s = g + l * 0.15; if (g < 0.75 && s < bs) { bs = s; b = a; } } if (!b) { if (!input.down('KeyE', 'Mouse0')) this.hold = 0; ui.prompt(''); return; }

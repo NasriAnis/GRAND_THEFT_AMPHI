@@ -54,6 +54,7 @@ Vite, TypeScript (strict), three.js, PeerJS (loaded only when somebody opens a r
 | `src/interior.ts` | Walk-in rooms: faculty, cafeteria, library, CELEC club, superette; theft and witnesses |
 | `src/shop.ts` | Superette Les 200: school supplies, kridi (credit), the counter menus |
 | `src/arduino.ts`, `src/drone.ts` | Zaki's five wiring lessons; the drones Zaki and the player ride |
+| `src/bag.ts` | The bag (B key or Bag button, on the campus and in rooms): what you carry, eat from it, GPS to what is missing |
 | `src/food.ts`, `src/circuit.ts` | Food menu and bag; CELEC repair mini-game |
 | `src/gym.ts` | Calisthenics park between Chemistry and Biology: moves, body poses, Coach Kamel's challenges, muscle levels |
 | `src/crowd.ts`, `src/cat.ts` | Instanced humans, looks and poses; cats |
@@ -83,7 +84,7 @@ Vite, TypeScript (strict), three.js, PeerJS (loaded only when somebody opens a r
 ## Keys
 
 - **Everywhere:** I help, Esc menu.
-- **Campus:** WASD move, Shift run, Space jump, E use, F vehicle, left click or Q push, C camera (X selfie), V eat, M map and taxi, J quests, H silly noise, T dance, G drone (once earned), N chat (in a room). Flying: Space up, Q down, Shift faster, G land. In a vehicle: Space handbrake and drift, R radio, H horn.
+- **Campus:** WASD move, Shift run, Space jump, E use, F vehicle, left click or Q push, C camera (X selfie), B bag, V eat the first food, M map and taxi, J quests, H silly noise, T dance, G drone (once earned), N chat (in a room). Flying: Space up, Q down, Shift faster, G land. In a vehicle: Space handbrake and drift, R radio, H horn.
 - **Calisthenics:** E grab or let go, Space hold for a rep (and to time a big move), W big move, left click or Q hold a figure, A/D balance, S back under the bar.
 - **Exam:** 1–9 tool, hold left click or C to cheat, right click or V to glance, Space look innocent (tap: cough), A/D question, W/S option, F write, E tricks, G paper ball, H ask, X swap sheets, T toilet, B denounce, R robot, N whisper to friends, P hand in.
 
@@ -151,6 +152,7 @@ Check both lists before you bind a new key.
 ## Recipes
 
 - **New trick:** add it to `list()` and `use()` in `chaos.ts`. **New disaster:** `event()` and `run()`.
+- **New item the player can own:** also add it to the lists in `bag.ts`.
 - **New school supply:** an entry in `SUPPLIES` in `shop.ts`; `Chaos.begin()` moves it from `save.sup` to `chaos.kit`, then test `kit.has(id)` where it matters. **New snack:** `SNACKS` in `food.ts`, plus a shape in `foodMesh()`.
 - **New quest:** add an entry to `DEFS` in `quests.ts`, then handle its id in `start`, `goal`, `text`, `update` and, if needed, `near`. `stop()` must remove everything it created. Rewards are save fields used up in `Chaos.begin()` or by a trick.
 - **New calisthenics move:** poses come from `onBar`, `onDip` and `onMat` in `gym.ts`, which place the hands on the bar with two-bone arms (`reach`). Add the move's id to `MOVES` and `NAME`; challenges are in `GOALS`. Muscle never helps in exams.

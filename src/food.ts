@@ -29,8 +29,10 @@ export async function foodMenu(title: string, extra: { t: string; r?: string; of
     else if (i === list.length) { save.money -= 50; save.coffee++; audio.cash(); persist(); } else return i < list.length + 1 + extra.length ? { extra: i - list.length - 1 } : {};
   }
 }
+/** takes one thing out of the bag */
+export function take(id: string): Food | null { if (!(save.food[id] > 0)) return null; save.food[id]--; persist(); return byId(id); }
 /** takes the first thing out of the bag */
-export function fromBag(): Food | null { const f = ALL.find((k) => save.food[k.id] > 0); if (!f) return null; save.food[f.id]--; persist(); return byId(f.id); }
+export function fromBag(): Food | null { const f = ALL.find((k) => save.food[k.id] > 0); return f ? take(f.id) : null; }
 export function foodMesh(id: string): THREE.Object3D {
   const g = new THREE.Group(), m = (c: number, r = 0.8) => new THREE.MeshStandardMaterial({ color: c, roughness: r }), add = (o: THREE.BufferGeometry, c: number, x = 0, y = 0, z = 0, r = 0.8) => { const k = new THREE.Mesh(o, m(c, r)); k.position.set(x, y, z); k.castShadow = true; g.add(k); return k; };
   if (id === 'chips' || id === 'lait' || id === 'gum') { const c = { chips: 0xe0442e, lait: 0xf4f6fa, gum: 0xff7ad9 }[id], s = id === 'gum' ? 0.45 : 1; const o = add(new THREE.SphereGeometry(0.075 * s, 14, 10), c, 0, 0, 0, 0.35); o.scale.set(0.85, 1.15, 0.42); for (const k of [-1, 1]) add(new THREE.BoxGeometry(0.105 * s, 0.018 * s, 0.012), c, 0, k * 0.088 * s, 0, 0.35); const l = add(new THREE.SphereGeometry(0.04 * s, 12, 8), id === 'lait' ? 0x2a6fd4 : 0xf2d22c, 0, 0, 0.018 * s); l.scale.set(1, 0.8, 0.42); }
