@@ -12,13 +12,13 @@ type Page = { id: string; t: string; b: (a: Ask, go: (id: string, t: string) => 
 const PAGES: Page[] = [
   { id: 'start', t: 'Start here', b: (a, go) => `<p>Pass four exams. You need 10/20 each time. You know nothing, so you cheat.</p>${ol([
     `Walk with ${isTouch ? 'your left thumb and look with your right thumb' : `${k('KeyW KeyA KeyS KeyD', '')} and look with the mouse`}. Hold ${k('ShiftLeft', 'Run')} to run.`,
-    `To talk, buy or enter a door, go close and press ${k('KeyE', 'Use')}.`,
+    `To talk or buy, go close and press ${k('KeyE', 'Use')}. To enter a building, just walk through its open door. Walk out the same way.`,
     `Buy some gear, or go with only your phone. ${go('repro', 'Mourad sells antisèches')}`,
     `Go to the red marker 📝 and enter the amphi. ${go(a.exam, 'Go to my exam')}`,
     'Pick a seat, cheat, write your answers, hand in your copy.'])}<p>The list at the top of the screen always shows what to do next.</p>` },
   { id: 'map', t: 'Map and GPS', b: (_, go) => `${ol([
     `Press ${k('KeyM', 'Map')} to open the big map.`, `${isTouch ? 'Tap' : 'Click'} any icon on it.`, 'Choose <b>Follow the GPS</b> (free) or the <b>taxi</b> (30 DA, you arrive now).', 'Follow the purple line on the small map.'])}
-    <p>On the small map: blue dots are doors you can open, white papers are polycopiés to collect. Every 4 of them remove one wrong answer in the exam.</p>
+    <p>On the small map: blue dots are doors you can walk through (they lock during a chase), white papers are polycopiés to collect. Every 4 of them remove one wrong answer in the exam.</p>
     ${tb([['📄 Mourad', `antisèche, ink, paper balls ${go('repro', 'Show me')}`], ['🎧 Walid', `phone data, earpiece, smartwatch ${go('walid', 'Show me')}`], ['🛒 Superette', `snacks and school supplies ${go('shop', 'Show me')}`], ['☕ Buvette', `coffee, food, delivery job ${go('buv', 'Show me')}`], ['🎓 Amina', `best student. Sits next to you for 2 coffees ${go('amina', 'Show me')}`], ['📝 Red marker', `your next exam ${go(_.exam, 'Show me')}`]])}` },
   { id: 'gates', t: 'Gates and agents', b: (_, go) => `<p>A wall closes the whole campus. There are four gates, and agents check everybody who comes in. Going out is free.</p>${ol([
     'Go to the yellow line in front of the gate, on foot or by car.', `Press ${k('KeyE', 'Use')} and show your <b>student card</b>. You have <b>${save.card ? 'your card' : 'no card'}</b> now.`, 'Without a card: tell a story, offer a coffee, or try another gate.'])}

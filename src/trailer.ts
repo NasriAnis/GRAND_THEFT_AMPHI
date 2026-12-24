@@ -3,6 +3,7 @@ import { audio } from './audio';
 import { poses, randomLook, type Look, type Pose } from './crowd';
 import { Exam } from './exam';
 import { input } from './input';
+import { gfx } from './gfx';
 import { Interior } from './interior';
 import { nameTag } from './mates';
 import { Bus, couscous, drop, Sheep } from './props';
@@ -26,10 +27,10 @@ export class Trailer {
   private blur = () => { if (document.hidden) this.end(false); };
   constructor(private w: World, gl: THREE.WebGLRenderer, aspect: number, private done: (play: boolean) => void) {
     hold.on = true; Object.assign(save, { data: 3, amina: true, coffee: 0, disco: 1, bus: 0, mous: 0, late: 0 }); this.hour = w.c.hour; document.body.classList.add('trl');
-    this.exam = new Exam(EXAMS[0], aspect, gl, () => {}); this.rooms = { celec: new Interior('celec', 'Club CELEC', aspect, 100, EXAMS[0], () => {}), shop: new Interior('shop', 'Superette Les 200', aspect, 100, EXAMS[0], () => {}) };
+    const cd = w.c.ways.find((q) => q.id === 'celec'); if (cd) gfx.look(w.c.scene, cd.x, cd.z, cd.nx, cd.nz); this.exam = new Exam(EXAMS[0], aspect, gl, () => {}); this.rooms = { celec: new Interior('celec', 'Club CELEC', aspect, 100, EXAMS[0], () => {}), shop: new Interior('shop', 'Superette Les 200', aspect, 100, EXAMS[0], () => {}) };
     const e = this.exam, d = e.debug, free = d.seats.filter((s) => !s.who && s.r > 2 && s.r < 8), near = (s: (typeof free)[0]) => (e.nb(s, -1) ? 2 : 0) + (e.nb(s, 1) ? 1 : 0) + (s.c > 3 && s.c < 10 ? 0.5 : 0); this.seat = free.sort((a, b) => near(b) - near(a))[0]; d.start(this.seat); e.chaos.chances = 0;
     const add = (l: Look) => { let s = w.crowd.add(l); if (s < 0) { w.dropPed(); s = w.crowd.add(l); } return s; }; for (let i = 0; i < 12; i++) this.men.push(add(randomLook())); for (let i = 0; i < 3; i++) this.guards.push(add(GUARD)); this.tags = [['Sofiane', '#5fc8ff'], ['Lina', '#ff8fc7'], ['Rayan', '#8be0a0'], ['You', '#f2b22c']].map(([n, c]) => nameTag(n, c)); for (const o of [this.sheep.g, this.bus.g, this.meal, ...this.tags]) { o.visible = false; w.c.scene.add(o); this.stuff.push(o); }
-    for (const q of [e, this.rooms.celec, this.rooms.shop]) gl.render(q.scene, q.camera); /* first frames are slow, so they happen before the film */ w.cine = () => this.film();
+    for (const q of [e, this.rooms.celec, this.rooms.shop]) gfx.render(q.scene, q.camera); /* first frames are slow, so they happen before the film */ w.cine = () => this.film();
     this.el.id = 'trl'; this.el.innerHTML = '<div class="tt"><h2></h2><p></p></div><button class="sk">Skip</button>'; (this.el.querySelector('.sk') as HTMLElement).onclick = () => this.end(false); document.body.append(this.el); addEventListener('keydown', this.quit, true); document.addEventListener('visibilitychange', this.blur);
     this.shots = this.script(); audio.radio(1); audio.ambience(0.02, 420); this.next();
   }
@@ -52,7 +53,7 @@ export class Trailer {
   // ---------- the film ----------
   private script(): Shot[] {
     const w = this.w, c = w.c, e = this.exam, inv = e.invs[0], s = this.seat, me = w.p, gym = w.pois.find((q) => q.id === 'gym')!;
-    const long = this.lane(112, 2, 26, 1), wide = this.lane(130, 20, 18, 2.4, 9), east = GATES.find((g) => g.id === 'east')!, door = { yaw: east.yaw, at: (s: number, l = 0) => east.at(s, l) }, chase = door, dance = this.lane(108, 0, 7, 1.5, 6), D1 = [177, 101, 9], D2 = [213, 80, 7], [mx, mz] = w.meetAt;
+    const long = this.lane(112, 2, 26, 1), wide = this.lane(130, 20, 18, 2.4, 9), east = GATES.find((g) => g.id === 'east')!, door = { yaw: east.yaw, at: (s: number, l = 0) => east.at(s, l) }, chase = door, q = c.ways.find((k) => k.id === 'in' && k.hue === 0 && Math.hypot(k.x - 112, k.z) < 140)!, hall = { yaw: Math.atan2(-q.nx, -q.nz), at: (s: number, l = 0): [number, number] => [q.x - q.nx * s + q.nz * l, q.z - q.nz * s - q.nx * l] }, dance = this.lane(108, 0, 7, 1.5, 6), D1 = [177, 101, 9], D2 = [213, 80, 7], [mx, mz] = w.meetAt;
     const calm = () => { for (const v of e.invs) v.sus = Math.min(v.sus, 30); }, walk = (dy = 1.5) => V(me.x, dy, me.z);
     return [
       { n: 2, t: 'USTHB, 08:00', s: 'You have not opened one single lecture.', on: () => this.go(80, 20, 0, 7.6), cam: (t) => { const a = 0.5 + t * 0.09; this.look(V(60 + Math.cos(a) * (115 - t * 9), 46 - t * 5.5, 20 + Math.sin(a) * (115 - t * 9)), V(70, 3, 10), 52); } },
@@ -66,6 +67,7 @@ export class Trailer {
       { n: 1, t: 'Do backflips', s: 'Your mother must never see this.', on: () => this.go(gym.x, gym.z, 0, 9.5), pre: (t) => w.gym.show('mat', t % 1.154), cam: (t) => this.look(V(me.x + 3.6, 1 + t * 0.15, me.z + 2.4), V(me.x, 1, me.z), 52) },
       { n: 1, t: 'Catch the sheep', s: 'He knows what month it is.', on: () => { this.go(...long.at(0), long.yaw, 11); this.sheep.g.visible = true; audio.baa(1); audio.baa(1, 1.2); }, pre: (t, dt) => this.run(long, 1 + t * 7.4, 7.4, dt), cam: (t) => { const [x, z] = long.at(3.6 + t * 7.6); this.sheep.g.position.set(x, Math.abs(Math.sin(t * 13)) * 0.12, z); this.sheep.g.rotation.y = long.yaw; this.sheep.move(t * 24, 1, t); const [a, b] = long.at(5.5 + t * 7, 4); this.look(V(a, 0.95, b), V((x + me.x) / 2, 0.85, (z + me.z) / 2), 55); } },
       { n: 1, t: 'Deliver the couscous', s: 'Do not drop it. Do NOT drop it.', on: () => { this.go(...long.at(0), long.yaw, 12.5); this.meal.visible = true; audio.squeak(); }, pre: (t, dt) => this.run(long, 3 + t * 5, 5, dt), cam: (t) => { const p = poses.walk(me.ph, 0.4), sw = Math.sin(this.clock * 5); p.la = [1.3, -0.1, 0.5]; p.ra = [1.3, -0.1, 0.5]; p.roll = sw * 0.1; w.crowd.set(me.slot, me.x, 0, me.z, me.yaw, p); const [x, z] = long.at(3.62 + t * 5); this.meal.position.set(x, 1.05, z); this.meal.rotation.set(0, long.yaw, sw * 0.16); const [a, b] = long.at(6.4 + t * 4.9, 1.5); this.look(V(a, 1.5, b), V(me.x, 1.15, me.z), 50); } },
+      { n: 1, t: 'Every door is open', s: 'Walk in. Nobody asked you to come.', on: () => { this.go(...hall.at(-7), hall.yaw, 19.2); }, pre: (t, dt) => this.run(hall, -5.4 + t * 2.1, 2.1, dt), cam: (t) => { const [x, z] = hall.at(-8.6 + t * 2.3, 1.1 - t * 0.35), [a, b] = hall.at(3); this.look(V(x, 1.75, z), V(a, 1.45, b), 52); } },
       { n: 1, t: 'Show your card', s: 'Four gates. Too many agents. No mercy.', on: () => this.go(...door.at(-13), door.yaw, 10), pre: (t, dt) => this.run(door, -13 + t * 1.6, 1.6, dt), cam: (t) => { const [x, z] = door.at(-17 + t * 1.5, 5 - t * 0.6), [a, b] = door.at(2); this.look(V(x, 2.3, z), V(a, 2.1, b), 56); } },
       { n: 1, t: 'Or run', s: 'They only wanted to see your student card.', on: () => { this.go(...chase.at(0), chase.yaw, 10); audio.alert(); }, pre: (t, dt) => this.run(chase, 1 + t * 7, 8, dt), cam: (t) => { this.guards.forEach((g, i) => { const [x, z] = chase.at(-1.4 - i * 1.1 + t * 7.1, [0.5, -0.8, 0.9][i]), p = poses.walk(this.clock * 11 + i * 2, 0.9); p.ra = [2.4 + Math.sin(this.clock * 9 + i) * 0.3, 0.2, 0.4]; w.crowd.set(g, x, 0, z, chase.yaw, p); }); const [a, b] = chase.at(5.5 + t * 7, 1.1); this.look(V(a, 1.2, b), walk(1.1), 52); } },
       { n: 2, t: 'Fight for the bus', s: 'Six seats. Forty students. No friends.', on: () => { this.go(...wide.at(9, 13), 0, 8.2); audio.crowd(1.6); this.bus.g.visible = true; }, cam: (t) => this.battle(t, wide) },

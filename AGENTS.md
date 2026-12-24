@@ -38,6 +38,9 @@ Vite, TypeScript (strict), three.js, PeerJS (loaded only when somebody opens a r
 | `src/main.ts` | Boot, main loop, modes (`menu`, `trailer`, `play`, `exam`, `room`), menus, photos, entering exams and rooms |
 | `src/world.ts` | Open world: player, camera, vehicles, traffic, security, shops, jobs, photo mode, map, HUD |
 | `src/campus.ts` / `campus.json` | 3D campus, collisions (`solid`), path graphs (`cars`, `walk`, `all`), building doors |
+| `src/gfx.ts` | How a scene becomes pixels: contact shadows, glow, colours, automatic sharpness, reflections, and the campus seen from inside |
+| `src/flora.ts` | Trees, bushes, plant pots, and the grass and flowers around the player |
+| `src/doors.ts` | Every doorway of the campus (`Way`): leaves that open, the fake corridor behind them, walking through |
 | `src/wall.ts` | The outer wall and the four gates: coordinates only, drawn by the owner on an aerial picture |
 | `src/gates.ts` | Life at the gates: agents, the queue, card check, barriers, runners, and the chase when you run past |
 | `src/police.ts` | The chase: one line per star in `LEVELS`, agents on foot, cars, the drone at five stars |
@@ -94,6 +97,24 @@ Check both lists before you bind a new key.
 - Things that keep cheating hard, all in `chaos.ts`: gadgets betray you (`OOPS`, `tempt()`, cough with Space in time), surprise orders (`ORDERS`, `obey()`), and the surveillance drone (`launch()`, `patrol()`, shot down with a paper ball). In `exam.ts`, `heat` makes a tool louder each time it is used, so players must vary.
 - Professors fall for one kind of excuse and hate another: see `LIKE` and `HATE` in `chaos.ts`, indexed by the professor's `look`.
 - In `questions.ts` the **first option is always the right one**; options are shuffled at runtime.
+
+## Graphics
+
+- Always draw with `gfx.render(scene, camera)`, never `renderer.render`. Low quality (phones) draws straight to the screen; Medium and High go through an HDR picture, contact shadows, glow and colour grading. Check a visual change on Low too: `TOUCH=1`.
+- The owner's laptop has a small integrated chip. The whole frame costs about 9 ms there at 1280×720 and must stay under 12. `gfx.pace()` lowers the sharpness by itself when a computer is too slow. Shadows are refreshed every other frame on Low and Medium.
+- To make something glow, give a `MeshBasicMaterial` a colour above 1 (`color.multiplyScalar(3)`), only when `gfx.q` is not 0.
+- Texture helpers: `T.relief(texture, k)` makes bumps from a picture. In facades, `glass()` also writes depth and shine. `pools()` paints the light of ceiling lamps into a room's materials.
+- `depth()` in `campus.ts` adds real fins, sun shades and balconies in line with the painted windows. It runs after the doors are placed, to leave them free.
+- Injected shader code must start and end with a line break, or the `#define` that follows breaks and the object disappears.
+- Lamps: one glowing pool on the ground each, but only three real lights, which jump to the lamps closest to the player.
+
+## Doors
+
+- `campus.ways` lists every doorway. `id` is `in` (a building, matched to `campus.entries`), `celec`, `shop` or `amphi-X`. An amphi without an exam is `dead`: it never opens.
+- Doors open when the player is near and lock during a chase (`campus.shut`). `World.step()` starts the walk in; `world.left` remembers the door the player just came out of, so it does not swallow them again.
+- What you see behind an open door is computed by the shader in `doors.ts` (`hue` picks the look). What you see outside from a room is the real campus, photographed by `gfx.look()` at the moment you enter.
+- In a room, the front door is on the −x side and walking past it calls `leave()`. A new room needs a gap in that wall: `this.wall(x, z0, x, z1, [doorZ], false, 0.95)`, then `this.door(...)`, and its lines in `decor()`.
+- After a change, test every door with the keyboard: in, out, and not in again.
 
 ## The wall and the gates
 

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { face } from './textures';
+import { cloth, face, shirt } from './textures';
 import { pick, rand, TAU } from './util';
 
 /** Every human in the game lives here: one InstancedMesh per body part, so a full amphi costs ~14 draw calls. */
@@ -53,11 +53,15 @@ function limb(r0: number, r1: number, l: number) {
   pts.push(new THREE.Vector2(0.001, -l - r1 * 0.7)); pts.reverse();
   return new THREE.LatheGeometry(pts, 9);
 }
+/** several shapes in one, so they cost one draw */
+function fuse(l: THREE.BufferGeometry[]) { const o = new THREE.BufferGeometry(), a = l.map((g) => (g.index ? g.toNonIndexed() : g)); for (const [k, n] of [['position', 3], ['normal', 3], ['uv', 2]] as [string, number][]) o.setAttribute(k, new THREE.Float32BufferAttribute(a.flatMap((g) => [...(g.attributes[k].array as Float32Array)]), n)); return o; }
 function lathe(p: number[][], sz: number, seg = 14) { const g = new THREE.LatheGeometry(p.map((q) => new THREE.Vector2(q[0], q[1])), seg); g.scale(1, 1, sz); return g; }
 let cache: Record<Part, THREE.BufferGeometry> | null = null;
 function geos() {
   if (cache) return cache;
-  const head = new THREE.SphereGeometry(0.118, 20, 14); head.scale(0.92, 1.18, 1);
+  // a head is a skull pulled into a chin, with a nose, ears and a neck
+  const skull = new THREE.SphereGeometry(0.118, 22, 16); skull.scale(0.92, 1.18, 1); { const p = skull.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), k = y < 0 ? 1 - 0.24 * Math.pow(-y / 0.139, 1.5) : 1; p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * (0.6 + 0.4 * k) + (y < -0.06 ? 0.008 : 0)); } skull.computeVertexNormals(); }
+  const plain = (g: THREE.BufferGeometry) => { const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, 0.8, 0.5); return g; }, head = fuse([skull, plain(new THREE.SphereGeometry(0.016, 8, 6).scale(0.75, 1.5, 1).rotateX(-0.25).translate(0, -0.002, 0.117)), ...[-1, 1].map((s) => plain(new THREE.SphereGeometry(0.026, 8, 6).scale(0.4, 1.15, 0.8).translate(s * 0.108, 0, -0.004))), plain(new THREE.CylinderGeometry(0.046, 0.056, 0.13, 10, 1, true).translate(0, -0.165, -0.012))]);
   const short = new THREE.SphereGeometry(0.131, 18, 9, 0, TAU, 0, Math.PI * 0.46); short.scale(0.95, 1.2, 1.03); short.rotateX(-0.5);
   const long = lathe([[0.001, -0.3], [0.12, -0.3], [0.135, -0.12], [0.13, 0.02], [0.1, 0.11], [0.05, 0.155], [0.001, 0.165]], 0.8); long.translate(0, 0, -0.045); long.rotateX(-0.06);
   const lp = long.attributes.position; for (let i = 0; i < lp.count; i++) if (lp.getZ(i) > 0.02 && lp.getY(i) < 0.075) lp.setZ(i, 0.02); long.computeVertexNormals();
@@ -69,8 +73,8 @@ function geos() {
   const shoe = new THREE.CapsuleGeometry(0.048, 0.14, 3, 8); shoe.rotateX(Math.PI / 2); shoe.scale(1, 0.85, 1); shoe.translate(0, -0.44, 0.055);
   const glasses = new THREE.TorusGeometry(0.027, 0.005, 4, 12); { const b = glasses.clone().translate(0.04, 0.016, 0.112); glasses.translate(-0.04, 0.016, 0.112); const a = glasses.toNonIndexed(), c = b.toNonIndexed(); for (const k of ['position', 'normal', 'uv']) { const A = a.attributes[k].array as Float32Array, B = c.attributes[k].array as Float32Array, o = new Float32Array(A.length + B.length); o.set(A); o.set(B, A.length); glasses.setAttribute(k, new THREE.BufferAttribute(o, a.attributes[k].itemSize)); } glasses.setIndex(null); }
   cache = {
-    torso: lathe([[0.001, -0.02], [0.155, -0.02], [0.15, 0.1], [0.155, 0.22], [0.18, 0.36], [0.185, 0.44], [0.13, 0.51], [0.055, 0.54], [0.05, 0.6], [0.001, 0.6]], 0.64),
-    hip: lathe([[0.001, -0.12], [0.11, -0.1], [0.16, -0.02], [0.155, 0.06], [0.001, 0.07]], 0.7), uarm: limb(0.058, 0.046, 0.27), farm: limb(0.045, 0.034, 0.23),
+    torso: lathe([[0.001, -0.02], [0.155, -0.02], [0.15, 0.1], [0.152, 0.2], [0.172, 0.32], [0.192, 0.41], [0.197, 0.455], [0.175, 0.495], [0.115, 0.525], [0.066, 0.545], [0.07, 0.572], [0.056, 0.575], [0.001, 0.56]], 0.64, 20),
+    hip: lathe([[0.001, -0.12], [0.11, -0.1], [0.16, -0.02], [0.155, 0.06], [0.001, 0.07]], 0.7), uarm: limb(0.06, 0.047, 0.27), farm: limb(0.045, 0.034, 0.23),
     hand: new THREE.SphereGeometry(0.044, 8, 6).scale(0.75, 1.3, 1).translate(0, -0.27, 0), thigh: limb(0.092, 0.066, 0.43), shin: limb(0.064, 0.044, 0.4), shoe, head, short, long, hijab: hij, cap, bag, beard, glasses,
   };
   return cache;
@@ -85,7 +89,7 @@ export class Crowd {
   constructor(readonly n: number, shadows = true) {
     const G = geos(), ftex = face();
     for (const k of Object.keys(G) as Part[]) {
-      const mat = new THREE.MeshStandardMaterial({ roughness: k === 'head' ? 0.65 : 0.88, map: k === 'head' ? ftex : null });
+      const mat = new THREE.MeshStandardMaterial({ roughness: k === 'head' ? 0.65 : 0.88, map: k === 'head' ? ftex : k === 'torso' ? shirt() : k === 'thigh' || k === 'shin' || k === 'uarm' || k === 'farm' ? cloth() : null, envMapIntensity: 0.5 });
       if (k === 'hijab' || k === 'long' || k === 'cap' || k === 'short') mat.side = THREE.DoubleSide;
       const im = new THREE.InstancedMesh(G[k], mat, n * (MULT[k] || 1));
       im.frustumCulled = false; im.castShadow = shadows && !['glasses', 'beard', 'hand'].includes(k); im.receiveShadow = shadows; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
