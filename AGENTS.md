@@ -189,5 +189,5 @@ The script exports `default async (page) => {}`. In dev, or with `#debug` in the
 - This is a parody: characters are fictional and it is not affiliated with USTHB. Keep the disclaimer in the menu, and never use real professors' or students' names. Zaki of CELEC is there at the owner's request: first name only, and always shown kindly.
 - Keep the OpenStreetMap credit (ODbL) in the menu and README. The licence requires it.
 - CELEC is a real club. Its room and characters are invented, so keep it friendly.
-- Keep the creator credit in the menu: Nasri Anis, linked to https://github.com/NasriAnis. The owner asked for it.
+- Keep the creator credit in the menu: Nasri Anis, linked to https://github.com/NasriAnis, and the Instagram account, https://www.instagram.com/nasri.anis_/. The owner asked for both.
 - No other personal data, local paths or secrets in the repo.
