@@ -20,7 +20,7 @@ The campus is shrunk by `K` in `src/campus.ts` (0.6 = 60% of real distances). Ch
 
 Walk-in rooms live in `src/interior.ts` (faculty, cafeteria, library, CELEC club, superette), food in `src/food.ts`, school supplies in `src/shop.ts` and the club's repair game in `src/circuit.ts`. Doors are placed automatically by `entrances()` in `src/campus.ts` and work in `src/doors.ts`: walk through them.
 
-Races and games: `src/cup.ts` (tournament, alone or with friends), `src/tracks.ts` and `src/rivals.ts`.
+Races and games: `src/cup.ts` (tournament, alone or with friends), `src/tracks.ts` and `src/rivals.ts`. Football at the stadium: `src/foot.ts` (matches, alone or with friends), `src/striker.ts` (computer players) and `src/stade.ts` (the stadium).
 
 Graphics: `src/gfx.ts` (contact shadows, glow, colours, automatic sharpness), `src/flora.ts` (trees, grass, flowers) and `src/textures.ts`. Everything is drawn by code, there are no image files.
 

@@ -64,6 +64,9 @@ Vite, TypeScript (strict), three.js, PeerJS (loaded only when somebody opens a r
 | `src/cup.ts` | The Bab Ezzouar Cup: tournament, waiting room, rounds, items, scores, podium |
 | `src/tracks.ts` | The Cup's tracks and arenas, and `Route`, the line racers follow |
 | `src/rivals.ts` | How the computer rivals drive, drift, chase and fly |
+| `src/foot.ts` | Football at the stadium: matches, ball, controls, surprises, friends |
+| `src/striker.ts` | How the computer plays football: players and keepers |
+| `src/stade.ts` | The stadium: pitch coordinates, goals, stand, scoreboard |
 | `src/drift.ts` | Tyre smoke, skid marks, drift score and pay, speedometer |
 | `src/audio.ts`, `src/textures.ts` | All sound and all textures |
 | `src/input.ts`, `src/ui.ts` | Keyboard, mouse, touch; subtitles, prompts, choice panel |
@@ -91,6 +94,7 @@ Vite, TypeScript (strict), three.js, PeerJS (loaded only when somebody opens a r
 - **Everywhere:** I help, Esc menu.
 - **Campus:** WASD move, Shift run, Space jump, E use, F vehicle, left click or Q push, C camera (X selfie), B bag, V eat the first food, M map and taxi, J quests, H silly noise, T dance, G drone (once earned), N chat (in a room). Flying: Space up, Q down, Shift faster, G land. In a vehicle: Space handbrake and drift, R radio, H horn.
 - **In the Cup:** E or left click item, F back on the track, Space drift (or up), Q down.
+- **Football:** left click or Q hold and let go to shoot, E pass or call, Space tackle or trick, Shift run, F couscous shot.
 - **Calisthenics:** E grab or let go, Space hold for a rep (and to time a big move), W big move, left click or Q hold a figure, A/D balance, S back under the bar.
 - **Exam:** 1–9 tool, hold left click or C to cheat, right click or V to glance, Space look innocent (tap: cough), A/D question, W/S option, F write, E tricks, G paper ball, H ask, X swap sheets, T toilet, B denounce, R robot, N whisper to friends, P hand in.
 
@@ -146,7 +150,7 @@ Check both lists before you bind a new key.
 ## Multiplayer
 
 - Up to 8 friends. One browser hosts and the others connect to it with a 5-character code or a `?r=CODE` link. PeerJS's free public service only introduces them. There is no server of ours, so when the host leaves, the room closes. A reload rejoins by itself (`resume()`).
-- Each player simulates their own world: students, traffic, money and quests are not shared. The police of a chased friend is sent in `h` and only drawn (`patrol.ts`): it never chases or blocks anybody else. `State` (15 times a second) carries what friends must see. One-off messages have a `k`: `c` chat, `e` push or noise, `x` exam invitation, `a` whisper, `d` loud trick, `r` result, `g` the Cup. A new kind must be added to `KINDS`.
+- Each player simulates their own world: students, traffic, money and quests are not shared. The police of a chased friend is sent in `h` and only drawn (`patrol.ts`): it never chases or blocks anybody else. `State` (15 times a second) carries what friends must see. One-off messages have a `k`: `c` chat, `e` push or noise, `x` exam invitation, `a` whisper, `d` loud trick, `r` result, `g` the Cup, `f` football. A new kind must be added to `KINDS`.
 - **Never trust what arrives.** Names and messages end up in `innerHTML`: pass text through `cleanName` or `cleanText`, numbers through `num`, and look ids up with `Object.hasOwn`.
 - If a message changes meaning, raise `V` in `net.ts`, so old open pages are told to refresh.
 - A shared exam (`Co` in `exam.ts`) sends one seed. Questions and students are drawn inside `fixed(seed, …)`: nothing in there may depend on the save. Professors walk where the lowest-numbered player sees them (`lead`), but suspicion is personal.
@@ -164,6 +168,15 @@ Check both lists before you bind a new key.
 - **New track:** an entry in `TRACKS`. Cars: a few road crossings, `Route.road` finds the way (some roads are one-way, so check the drawn line). Drones: rings `[x, z, height]`. Then check every metre: `campus.solid.free` and `campus.hard.free` for cars, `solid.push` and `roof` for drones. Trees grow away from drone tracks by themselves.
 - Difficulty is `SKILL` in `rivals.ts`. Easy: an average driver wins. Serious: a good one wins about half. Monsters: one mistake is too many. Measure again after changing it, or the driving physics.
 - Cars parked on a track are kept in `stash` and come back in `quit()`.
+
+## Football
+
+- Positions are on the pitch: `a` along it, `b` across, metres from the middle. `at()` and `loc()` in `stade.ts` convert. The stadium is far from the spawn, so the coach near the spawn and the menu take the player there, and `quit()` brings them back.
+- `phase` goes `kick`, `run`, `goal`, `half`, `end` (`lobby` first in a room). `World.game` is true during a Cup or a match: use it, not `cup.on`, to switch campus things off.
+- Everybody moves their own player. The `boss` (lowest number, not paused) moves the ball, the computer players and the clock, and sends them in the state field `y`. Phases change only through `turn()`, numbered by `seq`. Kicks, slides, falls and surprises are messages, applied by everybody in `take()`.
+- Players are the numbers 1 to 8, computer players start at 11. When a friend leaves, `lost()` gives their shirt to the computer.
+- Difficulty is `SKILL` in `foot.ts`. With a clumsy bot as the human, matches are close at all three levels. A hard shot in the corner from 8 m goes in about 95, 47 and 32 times out of 100. Measure again after touching keepers, tackles or `gain()` (how fast the couscous bar fills: it decides most matches).
+- New surprise: a line in `EVENT`, then test `this.ev` where it matters.
 
 ## Recipes
 

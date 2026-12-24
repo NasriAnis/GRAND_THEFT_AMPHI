@@ -48,7 +48,7 @@ export class Cup {
 
   // ---------- the menu and the waiting room ----------
   async menu() {
-    if (this.phase !== 'off') return; if (this.w.stars || this.w.job || this.w.quests.on) { ui.sub('Tonton Micro', this.w.stars ? 'With security behind you? Lose them first!' : 'Finish what you are doing first.'); return; }
+    if (this.phase !== 'off' || this.w.foot.phase !== 'off') return; if (this.w.stars || this.w.job || this.w.quests.on) { ui.sub('Tonton Micro', this.w.stars ? 'With security behind you? Lose them first!' : 'Finish what you are doing first.'); return; }
     const L = net.live && net.mates.size > 0, wins = save.cups ? ` You have won it ${save.cups} time${save.cups > 1 ? 's' : ''}.` : ''; const a = await ui.choose('🏆 Bab Ezzouar Cup', `“Welcome to the only competition the university did not cancel!”${wins}\nPoints in every round. The last round counts double.`, [{ t: '🏆 Grand Cup', r: 'everything, mixed' }, ...EVS.map((e) => ({ t: `${EV[e][0]} ${EV[e][1]}`, r: EV[e][2] })), { t: 'Not now' }]); if (a < 0 || a > 4) return;
     const n = await ui.choose('How long?', 'All the rounds are played on different tracks, or in the other direction.', [{ t: '3 rounds', r: 'about 6 minutes' }, { t: '5 rounds', r: 'about 10 minutes' }, { t: '7 rounds', r: 'about 14 minutes' }, { t: 'Not now' }]); if (n < 0 || n > 2) return;
     const l = await ui.choose('Who do you want to beat?', L ? `Playing with ${net.list.map((m) => m.name).join(', ')}. The computer can fill the empty places.` : 'Five computer rivals. The better they are, the more you win.', [...LEVEL.map((q, i) => ({ t: `${q} rivals`, r: `1st place: about ${Math.round((PRIZE[0] * PAY[i] * (3 + n * 2)) / 5)} DA` })), ...(L ? [{ t: 'Only my friends', r: 'no computer' }] : []), { t: 'Not now' }]); if (l < 0 || l > (L ? 3 : 2)) return;
@@ -67,7 +67,7 @@ export class Cup {
   /** closes the waiting room */
   private shut() { this.phase = 'off'; $('#board').hidden = true; ui.busy = false; input.end(); input.clear(); input.lock(); }
   /** answer an invitation */
-  join() { const o = this.offer; if (!o || this.phase !== 'off') return; this.offer = null; if (!net.mates.has(o.from)) return; if (this.w.stars) this.w.calm(); this.id = o.d.c; this.raw = o.d.r; this.lv = o.d.l; this.bots = !!o.d.b; this.me = net.id; this.lead = false; this.guests = new Set([o.from, this.me]); this.phase = 'lobby'; this.T = 60; net.send({ k: 'g', t: 'in', c: this.id }); this.lobby(); }
+  join() { const o = this.offer; if (!o || this.phase !== 'off' || this.w.foot.phase !== 'off') return; this.offer = null; if (!net.mates.has(o.from)) return; if (this.w.stars) this.w.calm(); this.id = o.d.c; this.raw = o.d.r; this.lv = o.d.l; this.bots = !!o.d.b; this.me = net.id; this.lead = false; this.guests = new Set([o.from, this.me]); this.phase = 'lobby'; this.T = 60; net.send({ k: 'g', t: 'in', c: this.id }); this.lobby(); }
   private async invited(m: Mate, d: { c: number; r: number[][]; l: number; b: number }) {
     const o = (this.offer = { from: m.id, d }); audio.airhorn(); this.w.mates.log(`<b style="color:${net.hue(m.id)}">${m.name}</b> starts a Bab Ezzouar Cup. Join from the menu, under Friends.`); if (!this.free()) return;
     const i = await ui.choose(`🏆 ${m.name} challenges you!`, `Bab Ezzouar Cup, ${d.r.length} rounds: ${code(d.r).map((r) => EV[r.ev][0]).join(' ')}\nThe cars and the drones are ready. Are you?`, [{ t: 'Accept the challenge' }, { t: 'I am scared' }], 25); if (i === 0 && this.offer === o) this.join(); else if (i === 0) ui.sub('', 'Too late, the cup has started.');

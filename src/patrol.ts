@@ -44,6 +44,6 @@ export class Patrol {
     this.siren = act && near < 99 ? clamp(1.1 - near / 90) : 0;
   }
   /** the chase of a friend, when there is one to see */
-  private of(m: Mate) { return !this.w.cup.on && m.s?.m === 0 ? m.s.h : undefined; }
+  private of(m: Mate) { return !this.w.game && m.s?.m === 0 ? m.s.h : undefined; }
   dots() { return [...this.all.values(), ...[...this.skies.values()].filter((q) => q.d.g.visible).map((q) => q.d.g.position)]; }
 }
