@@ -40,6 +40,7 @@ Vite, TypeScript (strict), three.js, PeerJS (loaded only when somebody opens a r
 | `src/campus.ts` / `campus.json` | 3D campus, collisions (`solid`), path graphs (`cars`, `walk`, `all`), building doors |
 | `src/wall.ts` | The outer wall and the four gates: coordinates only, drawn by the owner on an aerial picture |
 | `src/gates.ts` | Life at the gates: agents, the queue, card check, barriers, runners, and the chase when you run past |
+| `src/police.ts` | The chase: one line per star in `LEVELS`, agents on foot, cars, the drone at five stars |
 | `src/quests.ts` | The eleven side quests (COUS battle, raï battle, couscous, sheep…) and their rewards |
 | `src/fun.ts`, `src/props.ts` | Campus nonsense: noises, dancing, banana peels, loudspeaker; sheep, couscous and COUS bus models |
 | `src/exam.ts` | Amphi, seats, students, professors' vision, cheating tools, results |
@@ -102,6 +103,13 @@ Check both lists before you bind a new key.
 - `Gates.you()` decides: coming in without `pass` starts `chase()`. Agents of the gate become normal `cops`, with a late start (`late`) and little breath (`wind`), so a good runner escapes. If you are caught while `hot`, you lose `save.card`; the Scolarité sells a new one.
 - Agents and the queue exist only within 95 m of the player. `gates.n` tells `people()` how many bodies to leave free.
 - After you change the wall, check that nobody can walk through it and that the GPS still reaches all four gates.
+
+## How the chase works
+
+- `crime(stars, why)` in `world.ts` adds stars. Everything after that is in `police.ts`, and `LEVELS` holds all the numbers. You sprint at 9 for about 16 seconds, then walk at 4.4, so an agent faster than 9 can never be escaped on foot.
+- Agents share what they see. While one of them sees you, the others run to where you are going (`lead`, two on the sides, the rest behind). When nobody has seen you for a second, they only know `last` and search around it: they must never read the player's position then. From four stars, a "radio" call gives a rough position from time to time.
+- From three stars they dive (`dive`): jumping or turning makes them miss and fall. Cars bring two more agents, or ram you if you drive. The drone sees everything that is not under a roof.
+- The owner wants five stars very difficult, but not impossible: about one simulated runner in six escapes. Measure again after changing `LEVELS`.
 
 ## How drifting works
 
